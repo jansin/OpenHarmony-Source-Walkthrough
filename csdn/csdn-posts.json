@@ -1,0 +1,170 @@
+[
+  {
+    "Num": "01",
+    "Title": "OpenHarmony 7.0 源码走读 01｜开篇：OpenHarmony 7.0 是什么，以及怎么读它的源码",
+    "Summary": "01｜开篇：OpenHarmony 7.0 是什么，以及怎么读它的源码 系列：《OpenHarmony 7.0 源码走读》第 01 篇 基线：OpenHarmony 7.0 Release（API 26）｜设备：展锐 P7885（board hardmony/oriole ） 定位：全系列的地基篇。",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "01-body.md",
+    "Images": "01-01-四层架构.png;01-03-三级模型.png;01-02-开机链路.png"
+  },
+  {
+    "Num": "02",
+    "Title": "OpenHarmony 7.0 源码走读 02｜仓库全景与源码目录解剖",
+    "Summary": "02｜仓库全景与源码目录解剖 系列：《OpenHarmony 7.0 源码走读》第 02 篇 基线：OpenHarmony 7.0 Release（API 26）｜设备：展锐 P7885（board hardmony/oriole ） 定位：把第 01 篇的\"地图\"变成你硬盘上的目录树。读完你应该能",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "02-body.md",
+    "Images": "02-02-目录树.png;02-01-仓库分层依赖.png"
+  },
+  {
+    "Num": "03",
+    "Title": "OpenHarmony 7.0 源码走读 03｜GN 与 Ninja：两条命令背后发生了什么",
+    "Summary": "03｜GN 与 Ninja：两条命令背后发生了什么 系列第 03 篇。基线 OpenHarmony 7.0 Release，产品 oriole （展锐 P7885）。本篇只讲构建，不涉及业务代码。 0 先说结论 你在源码根目录敲下的那条命令，看起来只有一行： ./build.sh product n",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "03-body.md",
+    "Images": "03-01-构建四阶段.png;03-02-target三层结构.png"
+  },
+  {
+    "Num": "04",
+    "Title": "OpenHarmony 7.0 源码走读 04｜编译产物解剖：out 目录里到底有什么",
+    "Summary": "04｜编译产物解剖：out 目录里到底有什么 系列第 04 篇。基线 OpenHarmony 7.0 Release，产品 oriole （展锐 P7885）。这一篇只谈产物，不谈构建过程——两者正好互补。 0 先说结论 上一篇讲的是\"图怎么来的\"，这一篇讲\"图跑完之后留下了什么\"。 out/ori",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "04-body.md",
+    "Images": "04-02-out目录五角色.png;04-01-源文件四步变形.png"
+  },
+  {
+    "Num": "05",
+    "Title": "OpenHarmony 7.0 源码走读 05｜代码修改的第一原则：改什么、改哪里、怎么验证",
+    "Summary": "05｜代码修改的第一原则：改什么、改哪里、怎么验证 系列第 05 篇。基线 OpenHarmony 7.0 Release，产品 oriole （展锐 P7885）。前四篇讲\"它是什么样\"，从这一篇开始讲\"怎么动它\"。 0 先说结论 改代码这件事，新手和熟手的差别不在\"会不会写\"，而在 三个动作的顺",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "05-body.md",
+    "Images": "05-01-需求穿过五层.png;05-02-三类改动风险.png"
+  },
+  {
+    "Num": "06",
+    "Title": "OpenHarmony 7.0 源码走读 06｜日志系统：一条日志从代码走到你眼前",
+    "Summary": "06｜日志系统：一条日志从代码走到你眼前 系列第 06 篇。基线 OpenHarmony 7.0 Release，产品 oriole （展锐 P7885）。前一篇讲 \"怎么改\"，这一篇开始讲 \"怎么看见\"。 0 先说结论 日志这件事，大部分人只学会了 \"打\" 和 \"看\"，没学会 \"想\"。结果是：出问",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "06-body.md",
+    "Images": "06-01-日志五环节.png;06-02-三个标识坐标.png"
+  },
+  {
+    "Num": "07",
+    "Title": "OpenHarmony 7.0 源码走读 07｜崩溃与异常：从一次 SIGSEGV 到一份可读的栈",
+    "Summary": "07｜崩溃与异常：从一次 SIGSEGV 到一份可读的栈 系列第 07 篇。基线 OpenHarmony 7.0 Release，产品 oriole （展锐 P7885）。上一篇讲\"看见流程\"，这一篇讲\"看见死亡\"。 0 先说结论 崩溃这件事，绝大多数人只做了两件事： 看到崩溃日志，然后把地址复制去",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "07-body.md",
+    "Images": "07-01-崩溃五段.png;07-02-五类崩溃指纹.png"
+  },
+  {
+    "Num": "08",
+    "Title": "OpenHarmony 7.0 源码走读 08｜进程与线程：一个应用是怎么被拉起来的",
+    "Summary": "08 进程与线程：一个应用是怎么被拉起来的 系列：OpenHarmony 7.0 Release 源码走读 · 第 08 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole ／板 device/board/hardmony/oriol",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "08-body.md",
+    "Images": "08-01-进程关系网.png;08-02-线程职责.png"
+  },
+  {
+    "Num": "09",
+    "Title": "OpenHarmony 7.0 源码走读 09｜应用启动全链路：从点击图标到首帧上屏",
+    "Summary": "09 应用启动全链路：从点击图标到首帧上屏 系列：OpenHarmony 7.0 Release 源码走读 · 第 09 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole 这一篇把第 08 篇的\"进程\"接到\"画面\"上：进程起来了，怎",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "09-body.md",
+    "Images": "09-01-启动五阶段.png;09-02-首帧时序.png"
+  },
+  {
+    "Num": "10",
+    "Title": "OpenHarmony 7.0 源码走读 10｜IPC 与 SAMgr：跨进程通信的地基",
+    "Summary": "10 IPC 与 SAMgr：跨进程通信的地基 系列：OpenHarmony 7.0 Release 源码走读 · 第 10 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole 这一篇讲\"进程之间怎么说话\"。第 08 篇讲进程怎么起，",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "10-body.md",
+    "Images": "10-01-IPC十二步.png;10-02-SAMgr时序.png"
+  },
+  {
+    "Num": "11",
+    "Title": "OpenHarmony 7.0 源码走读 11｜内存：从申请到回收的一条链",
+    "Summary": "11 内存：从申请到回收的一条链 系列：OpenHarmony 7.0 Release 源码走读 · 第 11 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole 这一篇讲\"内存\"：一次申请去了哪、账为什么对不上、回收到底做了什么。 ",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "11-body.md",
+    "Images": "11-01-内存三层.png;11-02-四种口径与水位.png"
+  },
+  {
+    "Num": "12",
+    "Title": "OpenHarmony 7.0 源码走读 12｜存储与文件系统：数据落在哪里",
+    "Summary": "12 存储与文件系统：数据落在哪里 系列：OpenHarmony 7.0 Release 源码走读 · 第 12 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole 这一篇讲\"存储\"：一个文件怎么从内存落到闪存，为什么\"写完就断电\"会",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "12-body.md",
+    "Images": "12-01-存储五层与写七步.png;12-02-五步与断电窗口.png"
+  },
+  {
+    "Num": "13",
+    "Title": "OpenHarmony 7.0 源码走读 13｜电源与性能：谁在决定跑多快",
+    "Summary": "13 电源与性能：谁在决定跑多快 系列：OpenHarmony 7.0 Release 源码走读 · 第 13 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole 这一篇讲\"速度\"：频率怎么被决定、为什么会降、卡顿到底卡在哪一环。 0",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "13-body.md",
+    "Images": "13-01-调频四环节.png;13-02-三堵墙与五种卡顿.png"
+  },
+  {
+    "Num": "14",
+    "Title": "OpenHarmony 7.0 源码走读 14｜包管理：一个 HAP 从安装到运行",
+    "Summary": "14 包管理：一个 HAP 从安装到运行 系列：OpenHarmony 7.0 Release 源码走读・第 14 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole 这一篇讲 \"应用是怎么被装进来的\"：包里有什么、怎么校验、怎么落地",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "14-body.md",
+    "Images": "14-01-HAP组成与安装六步.png;14-02-签名三层与沙箱三块地.png"
+  },
+  {
+    "Num": "15",
+    "Title": "OpenHarmony 7.0 源码走读 15｜应用框架：Ability 与生命周期",
+    "Summary": "15 应用框架：Ability 与生命周期 系列：OpenHarmony 7.0 Release 源码走读 · 第 15 篇 基线与设备：OpenHarmony 7.0 Release（API 26）／展锐 P7885／产品 oriole 这一篇讲\"应用被装好之后，框架让它按什么顺序活着\"：Abil",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "15-body.md",
+    "Images": "15-01-六回调时间轴.png;15-02-三层生命周期与三种启动.png"
+  },
+  {
+    "Num": "16",
+    "Title": "OpenHarmony 7.0 源码走读 16｜ArkTS 运行时：字节码怎么跑起来",
+    "Summary": "16｜ArkTS 运行时：字节码怎么跑起来 系列：OpenHarmony 7.0 Release 源码走读（105 篇） 基线： OpenHarmony 7.0 Release / API 26 / 展锐 P7885（产品 oriole ） 本篇定位：系统基座板块最后一篇。把\"应用代码\"到\"CPU ",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "16-body.md",
+    "Images": "16-01-两段时间.png;16-02-属性访问与内联缓存.png"
+  },
+  {
+    "Num": "17",
+    "Title": "OpenHarmony 7.0 源码走读 17｜渲染全景：一次点击，怎么变成屏幕上亮起的一帧",
+    "Summary": "17｜渲染全景：一次点击，怎么变成屏幕上亮起的一帧 系列：OpenHarmony 7.0 Release 源码走读（105 篇） 基线： OpenHarmony 7.0 Release / API 26 / 展锐 P7885（产品 oriole ） 本篇定位：渲染专题总图。后面 16 篇（18–33",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "17-body.md",
+    "Images": "17-01-十段与五进程.png;17-02-帧预算与四种卡.png"
+  },
+  {
+    "Num": "18",
+    "Title": "OpenHarmony 7.0 源码走读 18｜图形栈：Rosen 节点树与 RenderService 的服务化",
+    "Summary": "18｜图形栈：Rosen 节点树与 RenderService 的服务化 系列：OpenHarmony 7.0 Release 源码走读（105 篇） 基线： OpenHarmony 7.0 Release / API 26 / 展锐 P7885（产品 oriole ） 本篇定位：渲染专题第 2 篇",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "18-body.md",
+    "Images": "18-01-节点树四层.png;18-02-事务与两线程.png"
+  },
+  {
+    "Num": "19",
+    "Title": "OpenHarmony 7.0 源码走读 19｜布局与绘制流水线：两趟测量，一次录制",
+    "Summary": "19｜布局与绘制流水线：两趟测量，一次录制 系列：OpenHarmony 7.0 Release 源码走读（105 篇） 基线： OpenHarmony 7.0 Release / API 26 / 展锐 P7885（产品 oriole ） 本篇定位：渲染专题第 3 篇。接 17 篇的 ④⑤ 两段，",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "19-body.md",
+    "Images": "19-01-两趟布局与测量次数.png;19-02-三种脏与传播.png"
+  },
+  {
+    "Num": "20",
+    "Title": "OpenHarmony 7.0 源码走读 20｜合成与上屏：从图层到点亮屏幕",
+    "Summary": "20｜合成与上屏：从图层到点亮屏幕 系列：OpenHarmony 7.0 Release 源码走读（105 篇） 基线： OpenHarmony 7.0 Release / API 26 / 展锐 P7885（产品 oriole ） 本篇定位：渲染专题第 4 篇，也是\"一帧旅程\"的最后一公里。接 1",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "20-body.md",
+    "Images": "20-01-三种执行者与悬崖.png;20-02-帧时间轴与缓冲.png"
+  },
+  {
+    "Num": "21",
+    "Title": "OpenHarmony 7.0 源码走读 21｜统一渲染：7.0 把责任重新划了一遍",
+    "Summary": "21｜统一渲染：7.0 把责任重新划了一遍 系列：OpenHarmony 7.0 Release 源码走读（105 篇） 基线： OpenHarmony 7.0 Release / API 26 / 展锐 P7885（产品 oriole ） 本篇定位：渲染专题第 5 篇。17 篇讲过\"十段\"，18 ",
+    "Tags": "OpenHarmony,源码分析,鸿蒙,系统架构,7.0",
+    "BodyFile": "21-body.md",
+    "Images": "21-01-分离与统一.png;21-02-责任划分.png"
+  }
+]
