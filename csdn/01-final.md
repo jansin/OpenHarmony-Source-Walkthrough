@@ -725,3 +725,7 @@ launcher 完成布局、绘制、提交事务，RS 合成，送显，屏幕亮�
 3. `foundation/arkui/ace_engine/frameworks/core/pipeline_ng/pipeline_ng.cpp` —— 看懂一条 UI 管线由哪些阶段组成
 
 写不出来也不要紧。这三个文件是后面 100 篇里出现频率最高的入口，先把路径记住。
+
+## 下一篇
+
+02｜仓库全景与源码目录解剖
