@@ -1,14 +1,14 @@
 # 02｜仓库全景与源码目录解剖
 
 > 系列：《OpenHarmony 7.0 源码走读》第 02 篇
-> 基线：OpenHarmony-7.0-Release（API 26）｜设备：展锐 P7885（board `hardmony/oriole`）
+> 基线：OpenHarmony-7.0-Release（API 26）｜设备：展锐 P7885（board `revoview/wukong100`）
 > 定位：把第 01 篇的"地图"变成你硬盘上的目录树。读完你应该能在 30 秒内判断一个需求该去哪个一级目录。
 
 ---
 
 ## 0 先说结论
 
-60 多个仓库看着乱，其实只有三条规律：
+520 个仓看着乱，其实只有三条规律：
 
 **规律一：前缀即归属。** `base/` 是系统基础服务，`foundation/` 是框架与核心能力，`device/` 是板级，`vendor/` 是产品级，`kernel/` 是内核，`third_party/` 是三方库，`arkcompiler/` 是运行时。看到路径前缀，就知道它属于哪一层。
 
@@ -197,7 +197,7 @@ repo sync -c -g default,standard -j8 --no-tags
 
 **典型仓库**：`hdc`、`syscap_tool`、`restool`、`profiler`、`ark_tools`
 
-**什么时候来**：查 hdc 为什么连不上、看资源怎么编译、性能工具怎么用。第 100 篇。
+**什么时候来**：查 hdc 为什么连不上、看资源怎么编译、性能工具怎么用。第 52 篇。
 
 ### 2.8 `device/` —— 芯片与板级适配
 
@@ -206,8 +206,8 @@ repo sync -c -g default,standard -j8 --no-tags
 **典型路径**：
 
 ```
-device/board/hardmony/oriole     ← 7885 这块板
-device/soc/spreadtrum            ← 展锐芯片
+device/board/revoview/wukong100     ← 7885 这块板
+device/soc/unisoc            ← 展锐芯片
 ```
 
 **什么时候来**：移植新板子、调分区、改板级配置、加板载外设。第 89、90 篇。
@@ -273,7 +273,7 @@ device/soc/spreadtrum            ← 展锐芯片
 
 **管什么**：`xts`（兼容性测试套件）、`arkxtest`（ArkTS 测试框架）、单元测试。
 
-**什么时候来**：想给部件加用例、跑兼容性测试。第 102 篇。
+**什么时候来**：想给部件加用例、跑兼容性测试。第 54 篇。
 
 ### 2.15 `third_party/` —— 三方库
 
@@ -287,9 +287,9 @@ device/soc/spreadtrum            ← 展锐芯片
 
 **管什么**：产品的"点菜单"。这个产品要哪些子系统、哪些部件、开哪些特性。
 
-**典型路径**：`vendor/hardmony/oriole/config.json`
+**典型路径**：`vendor/revoview/wukong100/config.json`
 
-**什么时候来**：加部件、裁功能、改产品名。第 12 篇。
+**什么时候来**：加部件、裁功能、改产品名。第 35 篇。
 
 ### 2.17 `productdefine/` —— 子系统与部件的定义表
 
@@ -308,7 +308,7 @@ device/soc/spreadtrum            ← 展锐芯片
 它由构建系统生成，不进 Git。结构大致是：
 
 ```
-out/oriole/
+out/wukong100/
 ├── obj/                 ← 中间产物（.o、.ninja），占空间大头
 ├── packages/phone/
 │   ├── images/          ← 最终镜像，烧录用的就是这里
@@ -638,7 +638,7 @@ graphic_graphic_2d/
 
 写这块板，必须分清三层配置。搞混了就会"改了没生效"。
 
-### 8.1 板级：`device/board/hardmony/oriole`
+### 8.1 板级：`device/board/revoview/wukong100`
 
 管"这块板子有什么"：分区表、外设接线、板级初始化、音频/camera 的板级适配、updater 配置、内核打包脚本。
 
@@ -646,7 +646,7 @@ graphic_graphic_2d/
 
 | 文件/目录 | 作用 |
 | --- | --- |
-| `config.gni` | 板级编译配置：内核类型、分区大小、编译开关 |
+| `config.gni` | 板级编译配置：架构、CPU、工具链 |
 | `device.gni` | 设备配置：屏幕、内存、外设清单 |
 | `cfg/` | 7885 的板级配置（充电、电源等） |
 | `kernel/` | 板级内核配置与 `make_boot.sh` 打包脚本 |
@@ -655,13 +655,13 @@ graphic_graphic_2d/
 
 **什么时候改这里**：换屏幕、改分区大小、加板载外设、调内核打包。
 
-### 8.2 芯片级：`device/soc/spreadtrum`
+### 8.2 芯片级：`device/soc/unisoc`
 
 管"这颗芯片怎么初始化"：时钟、电源域、外设基址、引脚复用、芯片级驱动适配。
 
 **什么时候改这里**：换芯片、调频率电压、修芯片级驱动问题。日常开发基本不碰。
 
-### 8.3 产品级：`vendor/hardmony/oriole`
+### 8.3 产品级：`vendor/revoview/wukong100`
 
 管"这个产品要什么"：要哪些子系统、哪些部件、开哪些特性、用什么签名、预置哪些应用。
 
@@ -674,7 +674,7 @@ graphic_graphic_2d/
 
 **什么时候改这里**：加部件、关特性、改产品名、加预置应用。**这是最常改的一层。**
 
-**`config.json` 的四个关键字段**（第 12 篇会逐段讲，这里先认名字）：
+**`config.json` 的四个关键字段**（第 35 篇会逐段讲，这里先认名字）：
 
 | 字段 | 作用 | 改错的后果 |
 | --- | --- | --- |
@@ -760,7 +760,7 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 
 **步骤四，用 proxy 方法名搜服务侧。** stub 里会分发到具体实现，那就是业务逻辑的入口。
 
-**四步，从"应用能调的接口"走到"系统里的实现"。** 第 26 篇会把这条链完整拆一遍，这里先记住方法。
+**四步，从"应用能调的接口"走到"系统里的实现"。** 第 37 篇会把这条链完整拆一遍，这里先记住方法。
 
 ### 9.5 搜不到时的三条退路
 
@@ -834,9 +834,9 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 
 ### 困惑九：README 里的编译命令和文章写的不一样
 
-大概率是 README 写在旧版本。常见的三个差异：产品名不同（`oriole` vs 厂商自定义名）、要不要加 `--patch`、有没有前置的 `prebuilts_download.sh`。
+大概率是 README 写在旧版本。常见的三个差异：产品名不同（`wukong100` vs 厂商自定义名）、要不要加 `--patch`、有没有前置的 `prebuilts_download.sh`。
 
-**判断基准只有一个**：`vendor/hardmony/oriole/config.json` 里的 `product_name` 字段。命令里的 `--product-name` 必须和它一致，否则直接报"找不到产品"。
+**判断基准只有一个**：`vendor/revoview/wukong100/config.json` 里的 `product_name` 字段。命令里的 `--product-name` 必须和它一致，否则直接报"找不到产品"。
 
 ### 10.1 一个判断：这行代码属于谁
 
@@ -885,13 +885,13 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 
 这一篇的作业很具体，做完你对目录就有肌肉记忆了。
 
-**第一件**：在你自己的仓库里，找出 `vendor/hardmony/oriole/config.json`，数一下它列了多少个子系统、多少个部件。这个数字就是"这套系统在这块板上到底有多大"。
+**第一件**：在你自己的仓库里，找出 `vendor/revoview/wukong100/config.json`，数一下它列了多少个子系统、多少个部件。这个数字就是"这套系统在这块板上到底有多大"。
 
 **第二件**：随便挑三个部件（建议 `init`、`samgr`、`ace_engine`），打开它们的 `bundle.json`，写下：所属子系统、适配的系统类型、依赖了哪些部件。三个写完，你会对"部件"有实感。
 
 **第三件**：在 gitcode 搜 `"subsystem": "graphic"`，把结果列出来。这一步是练"按字段搜"的手感。
 
-**第四件**：打开 `device/board/hardmony/oriole/config.gni`，找出 `board_name`、`kernel_type`、分区大小这几个变量。这一步是让你知道"板级配置长什么样"。
+**第四件**：打开 `device/board/revoview/wukong100/config.gni`，看 `board_arch`、`board_cpu`、工具链这些编译期变量；芯片厂家和型号在同目录的 `device.gni` 里（`soc_company` / `soc_name`）。分区和部件清单不在这个文件，分别看分区配置和 `vendor/revoview/wukong100/config.json`。
 
 四件事做完，大约一小时。**做完之后，再遇到"这个功能在哪"，你会有直觉。**
 
@@ -904,7 +904,7 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 | 第 1 天 | 把 14 个一级目录各打开一次，看子目录名 | 建立空间记忆 |
 | 第 2 天 | 读三个部件的 `bundle.json`（init、samgr、ace_engine） | 理解"部件"的边界 |
 | 第 3 天 | 用 `"subsystem": "graphic"` 搜一遍 | 练字段检索 |
-| 第 4 天 | 读 `device/board/hardmony/oriole/config.gni` | 认识板级配置 |
+| 第 4 天 | 读 `device/board/revoview/wukong100/config.gni` 和 `device.gni` | 认识板级配置 |
 | 第 5 天 | 尝试画一张依赖图（哪怕只有 20 个部件） | 理解依赖方向 |
 | 第 6 天 | 用第 8.5 节的场景表，随便挑三个现象去定位 | 验证表格是否好用 |
 | 第 7 天 | 复盘：写一页"我最容易混淆的三对目录" | 把模糊点固化 |
@@ -925,7 +925,3 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 改完会影响别的板子 → `device`；只影响这一个产品 → `vendor`。这条判断能解决八成的"改错层"。
 
 **再加一句方法论**：遇到不确定的，别看路径，看 `bundle.json` 的 `subsystem` 字段。那是唯一权威的归属声明。
-
-## 下一篇
-
-03｜GN 与 Ninja：两条命令背后发生了什么

@@ -1,13 +1,13 @@
 # 03｜GN 与 Ninja：两条命令背后发生了什么
 
-> 系列第 03 篇。基线 OpenHarmony-7.0-Release，产品 `oriole`（展锐 P7885）。本篇只讲构建，不涉及业务代码。
+> 系列第 03 篇。基线 OpenHarmony-7.0-Release，产品 `wukong100`（展锐 P7885）。本篇只讲构建，不涉及业务代码。
 
 ## 0 先说结论
 
 你在源码根目录敲下的那条命令，看起来只有一行：
 
 ```
-./build.sh --product-name oriole --ccache
+./build.sh --product-name wukong100 --ccache --gn-args make_pac_format_image=true
 ```
 
 但它实际触发了**四个阶段、两套工具、上百个脚本**：
@@ -15,7 +15,7 @@
 1. **preloader**：把散落在几百个 `bundle.json` 里的部件信息收拢，生成一份"这次要编什么"的清单；
 2. **GN**：把上千个 `BUILD.gn` 编译成一张巨大的依赖图，落盘成一个 `build.ninja` 文件；
 3. **Ninja**：拿着这张图，按依赖顺序并行调用编译器，产出 `.o` 和 `.so`；
-4. **打包**：把产出的二进制按分区塞进镜像，落到 `out/oriole/packages/phone/images/`。
+4. **打包**：把产出的二进制按分区塞进镜像，落到 `out/wukong100/packages/phone/images/`。
 
 这四步里，只有第三步真正在"干活"，前三步都是在**准备一张正确的施工图**。构建慢、改一行不生效、找不到某个 `.so`，九成问题出在"施工图错了"，而不是"工人偷懒"。
 
@@ -29,7 +29,7 @@
 
 - preloader 递给 GN 的是 **部件清单**（纯文本、JSON、几十 KB）；
 - GN 递给 Ninja 的是 **构建图**（`build.ninja`，几 MB 到几十 MB）；
-- Ninja 递给打包脚本的是 **中间产物目录**（`out/oriole/`，几个 GB）。
+- Ninja 递给打包脚本的是 **中间产物目录**（`out/wukong100/`，几个 GB）。
 
 每一棒交接失败，报错的样子完全不同。分不清在哪一棒摔的，就会在错误的方向上修半天。
 
@@ -70,7 +70,7 @@ build/ohos/             # 镜像打包
 
 ### 1.3 四阶段的时间分布
 
-以 `oriole` 全量构建为例，粗略的量级（不同机器差别很大，但比例稳定）：
+以 `wukong100` 全量构建为例，粗略的量级（不同机器差别很大，但比例稳定）：
 
 | 阶段 | 典型耗时 | 占比 | 特征 |
 |---|---|---|---|
@@ -117,7 +117,7 @@ subsystem_config = { ... }
 
 ### 2.3 筛选是怎么发生的
 
-假设 `vendor/hardmony/oriole/config.json` 里列了 300 个部件，而整个源码树里有 800 个。preloader 做的事就是求交集：只有"产品列了 + 系统类型匹配"的部件才进 `parts_list`，其余的一律不参与构建。
+假设 `vendor/revoview/wukong100/config.json` 里列了 300 个部件，而整个源码树里有 800 个。preloader 做的事就是求交集：只有"产品列了 + 系统类型匹配"的部件才进 `parts_list`，其余的一律不参与构建。
 
 这一步是 OpenHarmony 能"一套代码多个产品形态"的根本。同一份 `foundation/graphic/graphic_2d`，在手机上编完整版，在手表上可能压根不编，在轻量设备上换成另一个仓的实现。代码没变，变的是这张清单。
 
@@ -135,7 +135,7 @@ subsystem_config = { ... }
 
 还有一件事必须讲清楚：**产品配置其实有两份，不是一个。**
 
-第一份是 `vendor/hardmony/oriole/config.json`，它的视角是"这个产品要什么"。里面按子系统分段，每段下列出要的部件名，还可能带 `excludes` 排除某些默认部件。
+第一份是 `vendor/revoview/wukong100/config.json`，它的视角是"这个产品要什么"。里面按子系统分段，每段下列出要的部件名，还可能带 `excludes` 排除某些默认部件。
 
 第二份是 `productdefine/common/products/` 下的产品定义（早期版本叫 `ohos.build` 体系），它的视角是"这个产品形态（比如 phone）默认包含什么"。这一份是模板级的东西，多个产品共用。
 
@@ -273,13 +273,13 @@ Ninja 的增量能力基于两个文件：
 全量构建一两个小时，但改一个部件时你根本不需要全量。正确姿势是直接编那个 target：
 
 ```
-ninja -C out/oriole foundation/graphic/graphic_2d:graphic_2d
+ninja -C out/wukong100 foundation/graphic/graphic_2d:graphic_2d
 ```
 
 或者用 GN 的路径形式：
 
 ```
-ninja -C out/oriole //foundation/graphic/graphic_2d:graphic_2d
+ninja -C out/wukong100 //foundation/graphic/graphic_2d:graphic_2d
 ```
 
 Ninja 会自动把它依赖的其他 target 一起编——但只编必要的，不碰无关的三千个部件。
@@ -338,7 +338,7 @@ Ninja 会尽量并行，但并行度有个上限：**最长的那条依赖链，
 
 ### 5.1 这一步产出的到底是什么
 
-`out/oriole/packages/phone/images/` 下会有这么一堆文件：
+`out/wukong100/packages/phone/images/` 下会有这么一堆文件：
 
 | 文件 | 装什么 |
 |---|---|
@@ -391,7 +391,7 @@ ohos_shared_library("foo") {
 
 1. 改 `base/hiviewdfx/hilog` 下的 `.cpp`；
 2. GN **不重跑**（源文件变了，但图结构没变，GN 只在 `BUILD.gn` 或 `bundle.json` 变了才需要重跑）；
-3. `ninja -C out/oriole base/hiviewdfx/hilog:hilog` 重编这个 `.so`；
+3. `ninja -C out/wukong100 base/hiviewdfx/hilog:hilog` 重编这个 `.so`；
 4. 打包镜像（或者直接把 `.so` push 到设备上替换，省时间）；
 5. 重启相关进程。
 
@@ -553,7 +553,7 @@ GN 默认只存向下查的索引（因为它只需要这个来生成）。向�
 ### 9.1 `gn desc`：查一个 target 的全部事实
 
 ```
-gn desc out/oriole //foundation/graphic/graphic_2d:graphic_2d
+gn desc out/wukong100 //foundation/graphic/graphic_2d:graphic_2d
 ```
 
 输出会列出这个 target 的：类型、源文件、依赖、编译选项、输出路径。加上 `--tree` 会递归展开整棵依赖子树。
@@ -562,14 +562,14 @@ gn desc out/oriole //foundation/graphic/graphic_2d:graphic_2d
 
 常用变体：
 
-- `gn desc out/oriole <target> deps --tree`：只看依赖树；
-- `gn desc out/oriole <target> sources`：只看源文件列表；
-- `gn desc out/oriole <target> visibility`：查谁能依赖它。
+- `gn desc out/wukong100 <target> deps --tree`：只看依赖树；
+- `gn desc out/wukong100 <target> sources`：只看源文件列表；
+- `gn desc out/wukong100 <target> visibility`：查谁能依赖它。
 
 ### 9.2 `gn args --list`：查所有可用参数
 
 ```
-gn args out/oriole --list
+gn args out/wukong100 --list
 ```
 
 会列出所有 `declare_args` 声明的参数，附带默认值和说明。这是"有哪些开关可以调"的权威来源，比翻文档快。
@@ -577,7 +577,7 @@ gn args out/oriole --list
 `--list` 加具体名字可以只看一个：
 
 ```
-gn args out/oriole --list=is_debug
+gn args out/wukong100 --list=is_debug
 ```
 
 ### 9.3 `ninja -t`：查施工图的内部结构
@@ -594,7 +594,7 @@ gn args out/oriole --list=is_debug
 ### 9.4 第四招：grep `build.ninja`
 
 ```
-Select-String -Path out/oriole/build.ninja -Pattern "foo.cpp"
+Select-String -Path out/wukong100/build.ninja -Pattern "foo.cpp"
 ```
 
 直接搜文件名，会看到包含它的 `build` 语句，那行里写着完整的编译命令行、输出路径、依赖列表。
@@ -666,7 +666,7 @@ Select-String -Path out/oriole/build.ninja -Pattern "foo.cpp"
 
 原因：产品 `config.json` 里没列它，或者 `adapted_system_type` 不匹配。
 
-解法：查 `vendor/hardmony/oriole/config.json` 和该部件的 `bundle.json`。
+解法：查 `vendor/revoview/wukong100/config.json` 和该部件的 `bundle.json`。
 
 ### 10.7 头文件找不到
 
@@ -698,17 +698,17 @@ Select-String -Path out/oriole/build.ninja -Pattern "foo.cpp"
 
 ### 11.1 一切都是"产品参数"决定的
 
-`oriole` 不是特例，它只是 `--product-name` 的一个取值。构建系统的所有行为都由这个取值连带出来：读哪个 `config.json`、选哪些部件、用哪套板级配置、产物落到哪个目录。
+`wukong100` 不是特例，它只是 `--product-name` 的一个取值。构建系统的所有行为都由这个取值连带出来：读哪个 `config.json`、选哪些部件、用哪套板级配置、产物落到哪个目录。
 
 所以"7885 的构建和别的板子有什么不同"这个问题，答案几乎全是"配置不同"，而不是"构建系统不同"。构建系统本身是全产品共用的。
 
 ### 11.2 与板子相关的四个位置
 
-真正和 `oriole` 绑定的，只有四处：
+真正和 `wukong100` 绑定的，只有四处：
 
-- `vendor/hardmony/oriole/config.json`：选了哪些子系统、哪些部件；
-- `device/board/hardmony/oriole/`：板级配置、分区表、启动参数；
-- `device/soc/spreadtrum/`：芯片相关的编译定义、HAL 实现路径；
+- `vendor/revoview/wukong100/config.json`：选了哪些子系统、哪些部件；
+- `device/board/revoview/wukong100/`：板级配置、分区表、启动参数；
+- `device/soc/unisoc/`：芯片相关的编译定义、HAL 实现路径；
 - `build/config/...` 里可能的产品级覆盖（少见）。
 
 前两个决定"编什么、打成什么形状"，第三个决定"芯片相关的代码从哪来"。
@@ -725,7 +725,7 @@ P7885 支持统一渲染模式，这意味着渲染相关的构建可能有两�
 
 **第一处：分区表。** 改了 `install_images` 但分区表里没有对应分区，打包会失败或者文件被丢。7.0 增加了 `sys_prod`、`vendor_prod`、`chip_prod` 三套分区，板级配置要跟着更新。
 
-**第二处：芯片侧的头文件路径。** 板级代码引用芯片侧定义时，路径是硬编码的（`device/soc/spreadtrum/...`），芯片仓换了目录结构就会断。这类错误在 GN 阶段不一定报，可能拖到编译才炸。
+**第二处：芯片侧的头文件路径。** 板级代码引用芯片侧定义时，路径是硬编码的（`device/soc/unisoc/...`），芯片仓换了目录结构就会断。这类错误在 GN 阶段不一定报，可能拖到编译才炸。
 
 ---
 
@@ -735,7 +735,7 @@ P7885 支持统一渲染模式，这意味着渲染相关的构建可能有两�
 
 **第一步：确认图是对的。** 改代码前先确认 `out/<product>/build.ninja` 存在且比最近的 `BUILD.gn` 新。不放心就跑一次 GN。
 
-**第二步：只想验证编译，就编单 target。** `ninja -C out/oriole <target>`，两分钟出结果。
+**第二步：只想验证编译，就编单 target。** `ninja -C out/wukong100 <target>`，两分钟出结果。
 
 **第三步：要看完整效果，才跑打包。** 全量 `build.sh` 是最后一步，不是每改一行都跑。
 
@@ -772,7 +772,3 @@ P7885 支持统一渲染模式，这意味着渲染相关的构建可能有两�
 **第三句：报错的阶段就是诊断的线索。** GN 阶段报错=配置问题；编译阶段报错=代码或头文件问题；链接阶段报错=依赖声明问题；打包阶段报错=安装属性问题。四类问题，四种解法，不要混着试。
 
 再补一句：**这个框架不只适用于 OpenHarmony。** 任何"生成式构建"（GN、Bazel、Meson）都是同一套逻辑——先算图、再执行。你在这一篇学到的东西，换个项目照样能用，只是工具名变了。
-
-## 下一篇
-
-04｜编译产物解剖：out 目录里到底有什么
