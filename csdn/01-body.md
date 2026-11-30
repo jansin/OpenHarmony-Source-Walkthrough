@@ -1,7 +1,7 @@
 # 01｜开篇：OpenHarmony 7.0 是什么，以及怎么读它的源码
 
 > 系列：《OpenHarmony 7.0 源码走读》第 01 篇
-> 基线：OpenHarmony-7.0-Release（API 26）｜设备：展锐 P7885（board `revoview/wukong100`）
+> 基线：OpenHarmony-7.0-Release（API 26）｜设备：锐伟 WUKONG100 开发板（RW-WUKONG100，展锐 P7885）｜板卡 `device/board/revoview/wukong100`
 > 定位：全系列的地基篇。读完你应该能回答三个问题——这套系统由什么拼成、代码放在哪、下一步该去读哪个文件。
 
 ---

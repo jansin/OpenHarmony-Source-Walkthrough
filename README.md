@@ -1,6 +1,6 @@
 # OpenHarmony 7.0 源码走读
 
-> 基线：OpenHarmony-7.0-Release（API 26）｜设备：展锐 P7885（board `revoview/wukong100`）
+> 基线：OpenHarmony-7.0-Release（API 26）｜设备：锐伟 WUKONG100 开发板（RW-WUKONG100，展锐 P7885）｜板卡 `device/board/revoview/wukong100`
 > 以部件为最小交付单元、沿调用链逐跳走读源码的系列。路径到文件级，时序图逐跳标注文件名与函数名。
 
 ## 专栏目录
