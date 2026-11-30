@@ -692,7 +692,3 @@ int DoSensitive(AccessTokenInfo info) {
 而“四步都在”，才叫“稳”。
 
 这个骨架可以直接抄，接口名按需替换。
-
-## 下一篇
-
-71｜密钥与设备认证：HUKS 与 device_auth

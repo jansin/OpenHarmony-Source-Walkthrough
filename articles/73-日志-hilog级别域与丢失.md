@@ -734,7 +734,3 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 这句话，可以作为本篇的结语。
 
 （补一句：上述四条纪律，最好写进团队文档，而不是只留在这一篇里。）
-
-## 下一篇
-
-74｜崩溃现场：faultloggerd 与“为什么挂了”
