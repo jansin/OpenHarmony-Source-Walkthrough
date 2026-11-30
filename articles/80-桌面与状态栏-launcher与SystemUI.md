@@ -1,7 +1,7 @@
 # 80｜桌面与状态栏：launcher 与 SystemUI
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第十九篇。把“桌面空白、状态栏消失、点开很慢”拆成进程、窗口、数据三件事。
 > 说明：模块划分与接口随版本演进，**以 7.0 `applications_launcher`、`applications_systemui` 与产品配置为准**。
 

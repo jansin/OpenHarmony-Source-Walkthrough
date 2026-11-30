@@ -1,7 +1,7 @@
 # 44｜HDF Camera 与 Sensor：出图与上报，两条链
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：板级篇第 6 篇。相机是“带宽最大”，传感器是“最讲究时序”的两路。
 > 说明：仓库路径与接口以 7.0 发布件为准；本篇讲链路与取证方法，不冒充实测数据。
 

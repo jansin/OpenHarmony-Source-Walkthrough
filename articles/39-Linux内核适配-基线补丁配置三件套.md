@@ -1,7 +1,7 @@
 # 39｜Linux 内核适配：基线、补丁、配置三件套
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：板级篇第 1 篇。从这里开始从用户态往下一层走。
 > 说明：内核版本与补丁集随芯片方案不同；本篇讲结构与依赖，不冒充某一份 defconfig 的实测。
 

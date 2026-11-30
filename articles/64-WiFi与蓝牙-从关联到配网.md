@@ -1,7 +1,7 @@
 # 64｜WiFi 与蓝牙：从关联到配网，链路怎么连
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第三篇。把“连不上 WiFi / 配对不上蓝牙”拆成可验证的五步。
 > 说明：芯片与固件差异极大，**以 7.0 `communication/wifi*`、`bluetooth` 与产品配置为准**；本篇讲“五步与判据”。
 

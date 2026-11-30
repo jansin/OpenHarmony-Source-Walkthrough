@@ -1,7 +1,7 @@
 # 26｜ArkUI 前端：ETS 怎么变成组件树
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：渲染专题第 10 篇。25 篇改的是状态，本篇讲“状态到结构”的翻译。
 > 说明：源码走读；类名与目录以 7.0 分支为准，机制结论标注可推知。
 

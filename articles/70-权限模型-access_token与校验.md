@@ -1,7 +1,7 @@
 # 70｜权限模型：access_token 与“凭什么允许”
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第九篇。把“权限申请了却不生效、跨进程调用被拒”拆成四个问题。
 > 说明：权限清单与等级随版本演进，**以 7.0 `access_token` 与 `module.json5` 声明为准**；本篇讲“四问、一条签发链、三种被拒”。
 

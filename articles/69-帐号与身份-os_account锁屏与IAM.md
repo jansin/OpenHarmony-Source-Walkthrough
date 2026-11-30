@@ -1,7 +1,7 @@
 # 69｜帐号与身份：os_account、锁屏与“你是谁”
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第八篇。把“登录不上、解锁失败、切用户丢数据”拆成四种身份。
 > 说明：帐号与认证形态随产品配置差异较大，**以 7.0 `account_*`、`useriam_*` 与产品配置为准**；本篇讲“四种身份、一条认证链、一个令牌”。
 

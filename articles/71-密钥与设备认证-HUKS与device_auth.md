@@ -1,7 +1,7 @@
 # 71｜密钥与设备认证：HUKS 与 device_auth
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第十篇。把“加解密失败、跨设备配不上对”拆成“密钥”与“会话”两条线。
 > 说明：算法套件与密钥属性随版本演进，**以 7.0 `huks`、`device_auth` 与产品配置为准**；本篇讲“三段模型、四步互信、三种失败”。
 

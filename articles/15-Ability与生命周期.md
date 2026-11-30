@@ -1,7 +1,7 @@
 # 15 应用框架：Ability 与生命周期
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 15 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`
 > 这一篇讲"应用被装好之后，框架让它按什么顺序活着"：Ability、窗口、页面栈、生命周期。
 
 ---
@@ -312,7 +312,7 @@ A 启动 B，B 的生命周期"独立于 A"。**A 退到后台，B 不一定退�
 
 ---
 
-## 8 `oriole` 上的生命周期特点
+## 8 `wukong100` 上的生命周期特点
 
 ### 8.1 多屏与多窗口
 

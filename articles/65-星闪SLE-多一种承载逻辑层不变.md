@@ -1,7 +1,7 @@
 # 65｜星闪 SLE：多一种承载，逻辑层不变
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第四篇。讲清新承载 SLE 的定位，以及它接进系统的方式。
 > 说明：星闪相关能力随芯片与产品差异很大，**以 7.0 `communication/dsoftbus` 的 SLE 适配与产品配置为准**；本篇讲“定位与接入”，不讲射频细节。
 

@@ -1,7 +1,7 @@
 # 43｜HDF Audio：一路声音要过的六段
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：板级篇第 5 篇。音频是“分层最多、证据最分散”的一路。
 > 说明：接口与目录名以 7.0 发布件为准；本篇讲结构与排障方法，不冒充某块板子的实测数据。
 

@@ -1,7 +1,7 @@
 # 73｜日志：hilog 的级别、域与“日志丢了”
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第十二篇。把“日志看不到、日志太多、日志没用”拆成三件事。
 > 说明：缓冲区大小与落盘策略随产品配置变化，**以 7.0 `hiviewdfx_hilog` 与 `hilogd` 配置为准**；本篇讲“三要素、五级别、四种丢失”。
 

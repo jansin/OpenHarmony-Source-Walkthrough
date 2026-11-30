@@ -2,7 +2,7 @@
 
 > 系列第 06 篇。基线 OpenHarmony-7.0-Release，产品 
 >
-> `oriole`
+> `wukong100`
 >
 > （展锐 P7885）。前一篇讲 "怎么改"，这一篇开始讲 "怎么看见"。
 
@@ -743,7 +743,7 @@ SetVolume: stream=<private>, target=<private>
 
 ***
 
-## 11 `oriole` 上的日志观察点
+## 11 `wukong100` 上的日志观察点
 
 ### 11.1 蜂窝相关：域多、噪音大
 

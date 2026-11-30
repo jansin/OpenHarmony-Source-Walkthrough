@@ -1,7 +1,7 @@
 # 40｜HDF 驱动框架：不是内核，是登记处加加载器
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：板级篇第 2 篇。HDF 是 41–44 篇的共同前提。
 > 说明：目录与接口名以 7.0 `drivers/hdf_core` 为准；本篇讲框架，不讲某个器件驱动实现。
 

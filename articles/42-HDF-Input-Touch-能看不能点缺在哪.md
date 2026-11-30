@@ -1,7 +1,7 @@
 # 42｜HDF Input / Touch：能看不能点，缺在哪一段
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：板级篇第 4 篇。25 篇讲分发，本篇讲“事件怎么进来”。
 > 说明：模型层接口以 7.0 `drivers/hdf_core/framework/model/input` 为准。
 

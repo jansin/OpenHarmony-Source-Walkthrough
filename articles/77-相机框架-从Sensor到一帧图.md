@@ -1,7 +1,7 @@
 # 77｜相机框架：从 Sensor 到一帧可看的图
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第十六篇。把“拍照出问题”拆成开流、出帧、画质三段。
 > 说明：能力集与流配置随版本演进，**以 7.0 `multimedia_camera_framework` 与产品 HDF 相机配置为准**。
 

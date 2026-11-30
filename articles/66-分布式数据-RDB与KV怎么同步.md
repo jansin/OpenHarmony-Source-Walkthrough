@@ -1,7 +1,7 @@
 # 66｜分布式数据：RDB 与 KV 怎么跨设备同步
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第五篇。把“数据怎么在多台设备间保持一致”拆成写、传、合三段。
 > 说明：同步语义与配额随版本演进，**以 7.0 `distributeddatamgr` 与产品配置为准**；本篇讲“三段与判据”。
 

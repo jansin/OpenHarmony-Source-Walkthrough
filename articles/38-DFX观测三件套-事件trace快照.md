@@ -1,7 +1,7 @@
 # 38｜DFX 观测三件套：事件、trace、快照
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：调试篇第 1 篇。06 篇讲日志，本篇讲日志之外的三种观测。
 > 说明：命令与接口以 7.0 发布件为准；本篇给“什么场景用哪个”。
 

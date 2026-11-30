@@ -1,7 +1,7 @@
 # 45｜SoC 适配：BSP 里哪三类东西、哪些千万别动
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：板级篇第 7 篇。从“器件”走到“整块芯片”。
 > 说明：目录与字段名以 7.0 的 `vendor` 与 `productdefine` 结构为准；具体芯片交付物各厂不同。
 
@@ -178,7 +178,7 @@
 ```
 // 语义示意（字段名以实际 schema 为准）
 {
-  "product_name": "oriole",
+  "product_name": "wukong100",
   "device_company": "vendor",
   "target_cpu": "arm64",
   "subsystems": [ { "subsystem": "graphic", "components": [ ... ] } ]

@@ -1,7 +1,7 @@
 # 72｜SELinux 与证书框架：最后一道墙，最初一张证
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第十一篇。把“明明有权限却被拒”拆成“策略”与“证书”两条线。
 > 说明：策略文件与证书链随产品差异极大，**以 7.0 `selinux_adapter`、`security_selinux` 与产品 `sepolicy` 为准**；本篇讲“四层判定、三种拒绝、一条验签链”。
 

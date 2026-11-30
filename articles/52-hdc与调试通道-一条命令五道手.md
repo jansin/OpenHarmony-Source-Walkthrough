@@ -1,7 +1,7 @@
 # 52｜hdc 与调试通道：一条命令要过五道手
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：工具篇。全系列所有“验证”都从这里起步。
 > 说明：命令名与选项随版本演进，**以你手上 7.0 的 `hdc -h` 为准**；本篇讲“五段结构 + 判据”。
 

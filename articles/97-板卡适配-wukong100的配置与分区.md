@@ -1,6 +1,6 @@
-# 板卡适配：oriole 这块板的配置与分区
+# 板卡适配：wukong100 这块板的配置与分区
 
-> 篇号：97｜对应发帖计划第 90 篇｜子系统专题：板卡适配（device_board_hardmony/oriole）
+> 篇号：97｜对应发帖计划第 90 篇｜子系统专题：板卡适配（device_board_revoview/wukong100）
 > 定位：SoC 层说"这颗芯片有哪些能力"，板卡层说"这块板子用哪些、怎么接"；差异全部落在四个文件里
 > 读者：要新增一块板、或要给现有板子加外设、加分区的开发者
 > 目标：把 `config.gni`、`device.gni`、分区表、`patch.yml` 四件事讲到能照着改
@@ -10,9 +10,9 @@
 
 第一句，板卡层是**"做选择"**的一层：选外设、选引脚、选分区大小、选要不要打补丁。
 
-第二句，`config.gni` 管**"编译期知道的事"**：芯片型号、内核路径、工具链、编译开关。
+第二句，对照官方 WUKONG100 的 `config.gni`，它管的是**编译期的板级事实**：`board_arch`、`board_cpu`、工具链和 FPU，并不在这里写芯片厂家或内核路径。
 
-第三句，`device.gni` 管**"系统组装知道的事"**：装哪些组件、起哪些服务、挂哪些配置。
+第三句，官方 `device.gni` 用来对接芯片身份和部分板级开关：`soc_company = "unisoc"`、`soc_name = "p7885"`，以及产品配置路径等。**装哪些部件、起哪些服务，写在 `vendor/revoview/wukong100/config.json`，不在 `device.gni` 里。**
 
 第四句，分区表管**"烧进去之后的事"**：每个分区多大、从哪开始。
 
@@ -38,7 +38,7 @@
 
 ## 三、源码地图：板卡目录里有什么
 
-`device/board/hardmony/oriole` 这一类目录，典型结构是：
+官方 7.0 参考板目录是 `device/board/revoview/wukong100`，同目录下能直接看到 `config.gni` 和 `device.gni`。典型还会配：
 
 **第一，构建描述**：`config.gni`、`device.gni`、`BUILD.gn`。
 
@@ -56,12 +56,14 @@
 
 ### 4.1 它装什么
 
-- **芯片与平台标识**：这颗 SoC 是哪一家的、哪个系列。
-- **内核相关**：内核源码路径、defconfig 名、DTB 名。
-- **工具链**：用哪个交叉编译器、哪个版本。
-- **开关**：要不要开某个可选组件。
+对照官方 WUKONG100 的 `config.gni`，里面实际是：
 
-四条，都是"编译时就必须确定"的东西。
+- `board_arch = "armv8-a"`
+- `board_cpu = "cortex-a76"`
+- `board_toolchain_type = "clang"`
+- `board_fpu = "neon-fp-armv8"`
+
+这些都是编译期必须确定的板级事实。芯片厂家和型号不在这个文件里，而在 `device.gni` 的 `soc_company` / `soc_name`。内核路径、defconfig、部件开关也不在这份 `config.gni` 里。
 
 ### 4.2 三条写法纪律
 
@@ -85,12 +87,13 @@
 
 ### 5.1 它管什么
 
-- **装哪些组件**：图形、媒体、通信、AI，各自装不装。
-- **起哪些服务**：开机自启的 SA 列表。
-- **挂哪些配置**：HDF 描述、权限配置、参数文件。
-- **资源放哪**：预置应用、字体、动画。
+对照官方 WUKONG100 的 `device.gni`，它主要做三件事：
 
-四条决定了"这块板开机之后长什么样"。
+- 声明芯片身份：`soc_company = "unisoc"`，`soc_name = "p7885"`
+- 指出产品配置路径：`product_config_path = "//vendor/${product_company}/${product_name}"`
+- 给出部分板级开关，例如启动动画、相机 V4L2 相关路径
+
+**子系统和部件清单不在这里。** 要看这块产品装什么、起什么，去 `vendor/revoview/wukong100/config.json` 的 `subsystems`。
 
 ### 5.2 两个原则
 
@@ -206,7 +209,7 @@
 | --- | --- |
 | 编不过 | config.gni 变量/路径 |
 | 编过起不来 | 分区表 / DTB |
-| 起来缺功能 | device.gni 组件 |
+| 起来缺功能 | vendor 产品配置 / 板级开关 |
 | 有组件但不工作 | 引脚复用 / 配置 |
 | 升级后行为变 | patch.yml / 覆盖值 |
 
@@ -265,16 +268,16 @@
 ## 十四、一页速记
 
 - 四件事：**config.gni / device.gni / 分区 / patch.yml**
-- config 管编译期，device 管组装，分区管烧录，patch 管例外
+- config.gni 管编译期板级事实，device.gni 管芯片身份和对接变量，部件清单在 vendor 的 config.json，分区管烧录，patch 管例外
 - 分区三原则：**留余量、顺序稳、可增量**
 - 补丁三纪律：**少打、写为什么、能验证**
 - 验收一句话：**同一份代码，能不能再出一块板**
 
 ## 十五、四个练习
 
-**练习一**：在 `config.gni` 里找出五个 `declare_args`，说明各自的默认值与作用。
+**练习一**：打开官方 `device/board/revoview/wukong100/config.gni`，记下 `board_arch`、`board_cpu`、`board_toolchain_type`、`board_fpu`；再打开同目录 `device.gni`，找出 `soc_company`、`soc_name` 和 `declare_args`。
 
-**练习二**：把 `device.gni` 里的开关按"必需/可选"分成两组。
+**练习二**：对比 `device.gni` 和 `vendor/revoview/wukong100/config.json`，看哪些选择在板卡层、哪些在产品配置里。
 
 **练习三**：画出当前分区表，标出每个分区的余量百分比。
 
@@ -286,8 +289,9 @@
 
 **构建类**
 
-- `config.gni`：芯片、内核、工具链、开关
-- `device.gni`：组件、服务、配置、资源
+- `config.gni`：板级架构、CPU、工具链
+- `device.gni`：芯片身份（unisoc/p7885）和对接变量
+- `vendor/revoview/wukong100/config.json`：产品名、部件清单
 - `BUILD.gn`：目标与依赖
 
 **配置类**
@@ -373,19 +377,20 @@
 
 ## 附录 G：config.gni 与 device.gni 的分界
 
-一句话：**config 决定"怎么编出来"，device 决定"编进去什么"。**
+一句话：**官方 WUKONG100 上，`config.gni` 决定板子按什么架构和工具链来编，`device.gni` 点明这颗芯片是 unisoc/p7885，真正「编进去什么」看 `vendor/revoview/wukong100/config.json`。**
 
 再具体一点：
 
-- config 里的值，编译时会被读进构建图：路径、名字、开关。
-- device 里的值，会被组装进镜像：组件列表、服务列表、配置文件列表。
+- `config.gni` 里的值，编译时会被读进构建图：架构、CPU、工具链。
+- `device.gni` 里的值，用来对接 SoC 和少量板级开关。
+- 组件列表、服务和产品特性，在 vendor 的 `config.json`。
 
 所以：
 
-- "编不过"看 config。
-- "编过了缺东西"看 device。
+- 「编不过」先看 `config.gni` 和工具链。
+- 「编过了缺东西」先看 `config.json`，再看 `device.gni` 的开关。
 
-判据：**分不清时问一句"这个值影响的是编译过程，还是镜像内容"。**
+判据：**分不清时问一句「这个值影响的是编译过程，还是产品装了什么」。**
 
 **分界清楚，改动就不会互相污染。**
 
@@ -393,7 +398,7 @@
 
 现象：一块板做两个产品（消费版与行业版），差异越改越多，最后互相影响。
 
-第一步，查现状。差异全写在 `device.gni` 里，靠一堆 `if` 区分。
+第一步，查现状。差异如果全写在板卡 `device.gni` 里靠一堆 `if` 区分，就容易两个产品互相影响。官方做法是把产品差异放进各自的 vendor 配置。
 
 第二步，查后果。改消费版，行业版也变。
 
@@ -473,7 +478,7 @@
 | --- | --- | --- |
 | 编不过 | config.gni 变量/路径 | 第一条错误日志 |
 | 编过起不来 | 分区 / DTB | 串口有没有输出 |
-| 起来缺功能 | device.gni 组件 | 服务在不在 |
+| 起来缺功能 | vendor 产品配置 / 板级开关 | 服务在不在 |
 | 有组件不工作 | 引脚 / 配置 | 资源是否重叠 |
 | 升级后变样 | patch / 覆盖值 | 与上一版 diff |
 

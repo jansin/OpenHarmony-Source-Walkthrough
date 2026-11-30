@@ -1,6 +1,6 @@
 # OpenHarmony 7.0 源码走读
 
-> 基线：OpenHarmony-7.0-Release（API 26）｜设备：展锐 P7885（board `hardmony/oriole`）
+> 基线：OpenHarmony-7.0-Release（API 26）｜设备：展锐 P7885（board `revoview/wukong100`）
 > 以部件为最小交付单元、沿调用链逐跳走读源码的系列。路径到文件级，时序图逐跳标注文件名与函数名。
 
 ## 专栏目录
@@ -39,7 +39,7 @@
 | 30 | 30｜动效-谁在算每一帧 | [阅读](articles/30-动效-谁在算每一帧.md) |
 | 31 | 31｜渲染性能实战-抓一条完整帧 | [阅读](articles/31-渲染性能实战-抓一条完整帧.md) |
 | 32 | 32｜编译环境搭建-把跑不起来挡在第一天 | [阅读](articles/32-编译环境搭建-把跑不起来挡在第一天.md) |
-| 33 | 33｜源码获取与分支管理-60多个仓怎么拉齐 | [阅读](articles/33-源码获取与分支管理-60多个仓怎么拉齐.md) |
+| 33 | 33｜源码获取与分支管理-520个仓怎么拉齐 | [阅读](articles/33-源码获取与分支管理-520个仓怎么拉齐.md) |
 | 34 | 34｜bundle.json全解-一个部件的自述 | [阅读](articles/34-bundle.json全解-一个部件的自述.md) |
 | 35 | 35｜产品配置与部件裁剪-一个产品怎么挑件 | [阅读](articles/35-产品配置与部件裁剪-一个产品怎么挑件.md) |
 | 36 | 36｜镜像打包与分区-产物怎么变成可烧的箱子 | [阅读](articles/36-镜像打包与分区-产物怎么变成可烧的箱子.md) |
@@ -103,13 +103,13 @@
 | 94 | 94｜显示与触摸驱动实战：一块屏的两条链路 | [阅读](articles/94-显示与触摸驱动实战-一块屏的两条链路.md) |
 | 95 | 95｜HDF 驱动实战：音频、相机与传感器怎么挂上去 | [阅读](articles/95-HDF驱动实战-音频相机与传感器怎么挂上去.md) |
 | 96 | 96｜SoC 适配：展锐 P7885 的 device/soc 里到底有什么 | [阅读](articles/96-SoC适配-展锐P7885的device_soc里有什么.md) |
-| 97 | 97｜板卡适配：oriole 这块板的配置与分区 | [阅读](articles/97-板卡适配-oriole的配置与分区.md) |
+| 97 | 97｜板卡适配：wukong100 这块板的配置与分区 | [阅读](articles/97-板卡适配-wukong100的配置与分区.md) |
 | 98 | 98｜启动链：从上电到第一个用户态进程 | [阅读](articles/98-启动链-从上电到第一个进程.md) |
 | 99 | 99｜烧录与救砖：把一块"砖"救回来 | [阅读](articles/99-烧录与救砖-把一块砖救回来.md) |
 | 100 | 100｜7885 的规格表：六纳米、八核与三路显示 | [阅读](articles/100-7885硬件规格-六纳米八核与三路显示.md) |
 | 101 | 101｜5G 蜂窝适配：从注网到能打电话 | [阅读](articles/101-5G蜂窝适配-从注网到能打电话.md) |
 | 102 | 102｜星闪与 GNSS：两种无线能力的适配 | [阅读](articles/102-星闪与GNSS-两种无线能力的适配.md) |
-| 103 | 103｜传感器与高速总线：六类传感器加 PCIe 与 USB | [阅读](articles/103-传感器与高速总线-六类传感器加PCIe与USB.md) |
+| 103 | 103｜传感器与高速总线：五类传感器加 PCIe 与 USB | [阅读](articles/103-传感器与高速总线-六类传感器加PCIe与USB.md) |
 | 104 | 104｜hdc 与崩溃分析：把问题抓在手里 | [阅读](articles/104-hdc与崩溃分析-把问题抓在手里.md) |
 | 105 | 105｜收官：单测、XTS、启动优化与提 PR | [阅读](articles/105-收官-单测XTS启动优化与提PR.md) |
 
@@ -117,8 +117,8 @@
 
 ```
 分支     OpenHarmony-7.0-Release
-产品     ./build.sh --product-name oriole --ccache
-产物     out/oriole/packages/phone/images/
-板卡     device/board/hardmony/oriole
-芯片     device/soc/spreadtrum
+产品     ./build.sh --product-name wukong100 --ccache --gn-args make_pac_format_image=true
+产物     out/wukong100/packages/phone/images/
+板卡     device/board/revoview/wukong100
+芯片     device/soc/unisoc
 ```

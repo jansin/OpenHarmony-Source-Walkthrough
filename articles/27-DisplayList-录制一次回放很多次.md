@@ -1,7 +1,7 @@
 # 27｜DisplayList：录制一次，回放很多次
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：渲染专题第 11 篇。26 篇产出树，本篇讲“树怎么被录成指令”。
 > 说明：源码走读；`DrawCmdList` 类名参见图形侧头文件，路径以 7.0 分支为准。
 

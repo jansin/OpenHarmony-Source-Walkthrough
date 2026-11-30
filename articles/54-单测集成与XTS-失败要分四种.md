@@ -1,7 +1,7 @@
 # 54｜单测、集成与 XTS：失败要分四种
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：把“测试红灯”翻译成“下一步动作”。
 > 说明：各测试框架的用例组织与命令随版本演进，**以 7.0 实际 `test` 目录与工具为准**。
 

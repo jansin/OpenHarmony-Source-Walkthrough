@@ -1,7 +1,7 @@
 # 34｜bundle.json 全解：一个部件的自述
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：工程篇第 3 篇。源码拉齐后，第一份要读的“文件级真相”就是它。
 > 说明：字段名以分支内实际文件为准；本篇讲结构与排查路径。
 

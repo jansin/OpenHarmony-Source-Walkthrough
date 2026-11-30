@@ -1,7 +1,7 @@
 # 74｜崩溃现场：faultloggerd 与“为什么挂了”
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：子系统专题第十三篇。把“应用闪退、系统卡死、看门狗重启”拆成三类现场。
 > 说明：现场文件格式与采集项随版本演进，**以 7.0 `faultloggerd`、`hiview` 与产品配置为准**；本篇讲“三类崩溃、六件现场、三步判读”。
 

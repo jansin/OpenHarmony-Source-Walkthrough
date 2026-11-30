@@ -1,7 +1,7 @@
 # 41｜HDF Display：从点灯到出图的六步
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：板级篇第 3 篇。显示是“最容易黑屏且最不容易报错”的一环。
 > 说明：模型层接口以 7.0 `drivers/hdf_core/framework/model/display` 为准；具体移植依赖芯片 DRM 实现。
 

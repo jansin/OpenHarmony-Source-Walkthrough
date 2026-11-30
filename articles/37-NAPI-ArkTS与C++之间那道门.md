@@ -1,7 +1,7 @@
 # 37｜NAPI：ArkTS 与 C++ 之间那道门
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：工程与运行时交界的第 1 篇。系统能力对外，几乎都要过这道门。
 > 说明：接口名以 7.0 的 napi 头文件为准；崩溃点来自通用实践，不冒充实测。
 
