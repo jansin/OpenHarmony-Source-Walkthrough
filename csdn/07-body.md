@@ -1,6 +1,6 @@
 # 07｜崩溃与异常：从一次 SIGSEGV 到一份可读的栈
 
-> 系列第 07 篇。基线 OpenHarmony-7.0-Release，产品 `oriole`（展锐 P7885）。上一篇讲"看见流程"，这一篇讲"看见死亡"。
+> 系列第 07 篇。基线 OpenHarmony-7.0-Release，产品 `wukong100`（展锐 P7885）。上一篇讲"看见流程"，这一篇讲"看见死亡"。
 
 ## 0 先说结论
 
@@ -19,6 +19,78 @@
 一句话总纲：**崩溃排查的能力，八成在"读懂现场"，两成在"修代码"。** 而"读懂"这件事，是有章法可循的。
 
 ---
+
+## 源码落点
+
+信号注册和现场采集在 `base/hiviewdfx/faultloggerd`。7.0 里本地处理函数只接这四个信号：
+
+```cpp
+// base/hiviewdfx/faultloggerd/frameworks/localhandler/dfx_signal_local_handler.cpp
+static constexpr int CATCHER_STACK_SIGNALS[] = {
+    SIGABRT, SIGBUS, SIGILL, SIGSEGV,
+};
+
+void DFX_InstallLocalSignalHandler(void)
+{
+#if !defined(__aarch64__) && !defined(__loongarch_lp64)
+    ReserveChildThreadSignalStack();
+#endif
+    sigset_t set;
+    sigemptyset(&set);
+    struct sigaction action;
+    (void)memset_s(&action, sizeof(action), 0, sizeof(action));
+    sigfillset(&action.sa_mask);
+    action.sa_sigaction = DFX_SignalLocalHandler;
+    action.sa_flags = SA_RESTART | SA_SIGINFO | SA_ONSTACK;
+    for (auto sig : CATCHER_STACK_SIGNALS) {
+        remove_all_special_handler(sig);
+        sigaddset(&set, sig);
+        if (sigaction(sig, &action, nullptr) != 0) {
+            DFXLOGE("Failed to register signal(%{public}d)", sig);
+        }
+    }
+    sigprocmask(SIG_UNBLOCK, &set, nullptr);
+}
+```
+
+处理函数先记下 tid、pid、线程名、`siginfo` 和 `ucontext`，再进 `CrashLocalHandler`。64 位路径直接在当前线程处理：
+
+```cpp
+void DFX_SignalLocalHandler(int sig, siginfo_t *si, void *context)
+{
+    pthread_mutex_lock(&g_signalHandlerMutex);
+    if (sig != SIGALRM) {
+        (void)memset_s(&g_request, sizeof(g_request), 0, sizeof(g_request));
+        g_request.tid = gettid();
+        g_request.pid = getpid();
+        g_request.uid = FAULTLOGGERD_UID;
+        g_request.timeStamp = GetTimeMilliseconds();
+        GetThreadNameByTid(g_request.tid, g_request.threadName, sizeof(g_request.threadName));
+        GetProcessName(g_request.processName, sizeof(g_request.processName));
+        (void)memcpy_s(&(g_request.siginfo), sizeof(siginfo_t), si, sizeof(siginfo_t));
+        (void)memcpy_s(&(g_request.context), sizeof(ucontext_t), context, sizeof(ucontext_t));
+    }
+#if defined(__aarch64__) || defined(__loongarch_lp64)
+    DoCrashHandler(&sig);
+#else
+    int pseudothreadTid = -1;
+    pid_t childTid = clone(DoCrashHandler, g_reservedChildStack,
+        CLONE_THREAD | CLONE_SIGHAND | CLONE_VM | CLONE_CHILD_SETTID | CLONE_CHILD_CLEARTID,
+        &sig, &pseudothreadTid, NULL, NULL, &pseudothreadTid);
+    if (childTid == -1) {
+        pthread_mutex_unlock(&g_signalHandlerMutex);
+        return;
+    }
+    FutexWait(&pseudothreadTid, -1);
+    FutexWait(&pseudothreadTid, childTid);
+    _exit(0);
+#endif
+}
+```
+
+`wukong100` 是 arm64，走 `DoCrashHandler`。没有 crash fd 回调时它调用 `CrashLocalHandler(&g_request)`，否则把 fd 交给 `CrashLocalHandlerFd`，最后 `_exit(0)`。32 位路径用 `clone` 起子线程，再 `FutexWait` 等它结束。
+
+常驻进程在 `base/hiviewdfx/faultloggerd/services/main.cpp`。`main` 只有在 `DEBUG_CRASH_LOCAL_HANDLER` 打开且没有 `DFX_ALLOCATE_ASAN` 时，才给 faultloggerd 自己挂上面的处理函数。随后一个线程跑 `InitHelperServer`，主线程跑 `InitMainServer`，epoll 超时是 20 秒。业务进程的注册点要顺着 `DFX_InstallLocalSignalHandler` 的调用者再找。
 
 ## 1 崩溃的五段旅程
 
@@ -534,11 +606,11 @@ SIGBUS 常常是"环境问题"（文件被截断、对齐不对），修代码�
 
 ---
 
-## 10 `oriole` 上的崩溃特点
+## 10 `wukong100` 上的崩溃特点
 
 ### 10.1 64 位地址，别用 32 位思路
 
-`oriole` 是 arm64，地址是 64 位。看到形如 `0x0000007f...` 的地址不要惊讶，高位是符号扩展。
+`wukong100` 是 arm64，地址是 64 位。看到形如 `0x0000007f...` 的地址不要惊讶，高位是符号扩展。
 
 判断"空指针"的阈值也不同：64 位下访问偏移几百字节的成员，地址可能就是 `0x2c0` 这种，看起来"不像 0"。
 
@@ -558,7 +630,7 @@ SIGBUS 常常是"环境问题"（文件被截断、对齐不对），修代码�
 
 ### 10.5 内存压力下的崩溃，长得不像"内存问题"
 
-`oriole` 板卡的内存是 LPDDR4x，容量有限。低内存时，系统会回收、压缩、甚至杀进程。这一过程会带来几类"看起来不像内存问题"的崩溃：
+`wukong100` 板卡的内存是 LPDDR4x，容量有限。低内存时，系统会回收、压缩、甚至杀进程。这一过程会带来几类"看起来不像内存问题"的崩溃：
 
 - **大块分配失败没检查**：`new` 返回空，紧接着解引用 → SIGSEGV，地址极小；
 - **压缩/迁移过程中的指针失效**：某些实现里对象会移动，裸指针会失效 → 崩溃地址"看起来正常"但内容是垃圾；
@@ -657,7 +729,3 @@ SIGBUS 常常是"环境问题"（文件被截断、对齐不对），修代码�
 第二大的困惑是"改完之后不知道对不对"。这里的建议是：**改完先问"这个改法能不能解释原来的现象"。** 如果只能解释"崩溃没了"，那大概率是掩盖；如果能解释"为什么会崩、为什么是这个时候崩"，才算修对。
 
 第三个建议是"把每次排查写下来"。不用长篇，两三行就够：现象、结论、改法。**攒到几十条之后，你会发现崩溃是有模式的，而模式比方法更有用。**
-
-## 下一篇
-
-08 进程与线程：一个应用是怎么被拉起来的

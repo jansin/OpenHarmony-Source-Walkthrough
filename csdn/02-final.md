@@ -1,7 +1,7 @@
 # 02｜仓库全景与源码目录解剖
 
 > 系列：《OpenHarmony 7.0 源码走读》第 02 篇
-> 基线：OpenHarmony-7.0-Release（API 26）｜设备：展锐 P7885（board `revoview/wukong100`）
+> 基线：OpenHarmony-7.0-Release｜设备：展锐 P7885（board `revoview/wukong100`）｜产品配置里的 `api_version` 是 8，见第 01 篇
 > 定位：把第 01 篇的"地图"变成你硬盘上的目录树。读完你应该能在 30 秒内判断一个需求该去哪个一级目录。
 
 ---
@@ -19,6 +19,26 @@
 这三条规律立住，找代码的时间能从半天压缩到几分钟。
 
 ---
+
+## 源码落点（OpenHarmony-7.0-Release）
+
+默认清单把 remote 锁在 gitcode，revision 是 OpenHarmony-7.0-Release，再包含 ohos.xml 和 chipsets/all.xml。
+
+路径：`manifest/default.xml`
+
+```xml
+-->
+<manifest>
+  <remote fetch="https://gitee.com/openharmony" name="origin" review="https://openharmony.gitee.com/openharmony/"/>
+  <remote fetch="https://gitcode.com/openharmony" name="gitcode" review="https://gitcode.com/openharmony/"/>
+  <default remote="gitcode" revision="OpenHarmony-7.0-Release" sync-j="4"/>
+
+  <include name="ohos/ohos.xml"/>
+  <include name="chipsets/all.xml"/>
+</manifest>
+```
+
+这是 OpenHarmony-7.0-Release 上该文件的原文。
 
 ## 1 源码怎么到你的硬盘上
 
@@ -66,11 +86,20 @@ repo sync -c -j8 --no-tags
 
 ### 1.3 按组下载：这是最省钱的一步
 
-manifest 里的每个 `<project>` 都带 `groups` 属性，常见的有 `default`、`mini`、`small`、`standard`、`all`。`repo sync` 时可以用 `-g` 指定只拉哪些组：
+manifest 里的每个 `<project>` 都带 `groups` 属性。7.0 的组名带 `ohos:` 前缀，不是裸的 `standard`。`ohos/ohos.xml` 里随处可见：
+
+```xml
+<project groups="default,ohos:standard,ohos:system"
+         name="arkui_ace_engine"
+         path="foundation/arkui/ace_engine"
+         revision="OpenHarmony-7.0-Release"/>
+```
+
+组名还有 `ohos:mini`、`ohos:small`、`ohos:chipset`，以及仓颉那组 `cangjie`。`repo sync -g` 按组名精确匹配，写成 `standard` 对不上 `ohos:standard`。
 
 ```bash
-# 只拉标准系统需要的
-repo sync -c -g default,standard -j8 --no-tags
+# 只拉默认组 + 标准系统组
+repo sync -c -g default,ohos:standard -j8 --no-tags
 ```
 
 实际效果：全量百 GB 量级，按组拉到 30–50 GB 就够开发标准系统了。硬盘小的话这一步能救命。
@@ -103,13 +132,15 @@ repo sync -c -g default,standard -j8 --no-tags
 
 ---
 
-## 2 一级目录解剖：14 个目录，每个都有明确职责
+## 2 一级目录解剖：按 7.0 清单上的路径讲
 
 ![图 1｜源码目录树与归属](https://i-blog.csdnimg.cn/direct/22ee56e3f077477b8cb89eebf2d6cca7.png)
 
 > 图 1：一级目录树。每个一级目录下面只列 3–5 个代表性子目录，实际数量更多，但这几个覆盖了九成使用场景。
 
-下面逐个讲。每个目录给三样东西：**它管什么、典型仓库、你什么时候会来这**。
+`ohos.xml` 的 `path` 第一段一共 18 种：`third_party`、`foundation`、`base`、`applications`、`test`、`developtools`、`kernel`、`commonlibrary`、`arkcompiler`、`drivers`、`domains`、`interface`、`ide`、`build`、`docs_cangjie`、`productdefine`、`docs`、`napi_generator`。芯片清单再补上 `device/` 和 `vendor/`。根上没有 `arkui/`。`prebuilts/` 由 `build/prebuilts_download.sh` 下载，`out/` 是编译产物，都不是 git 仓。
+
+下面逐个讲天天会打开的目录。每个目录给三样东西：**它管什么、典型仓库、你什么时候会来这**。
 
 ### 2.1 `applications/` —— 系统应用
 
@@ -121,15 +152,21 @@ repo sync -c -g default,standard -j8 --no-tags
 
 **易混淆点**：`applications/` 里的是**系统应用**，和你的 HAP 应用不是一回事。系统应用有更高权限，代码在系统仓里，不是独立安装的。
 
-### 2.2 `arkui/` —— UI 框架
+### 2.2 `foundation/arkui/` —— UI 框架
 
-**管什么**：声明式 UI 框架。`ace_engine` 是核心，包含前端（ETS 解析）、组件、布局、动画、绘制录制。
+**管什么**：声明式 UI 框架。`ace_engine` 是标准系统的核心，包含前端、组件、布局、动画、绘制录制。
 
-**典型仓库**：`arkui_ace_engine`、`arkui_ui_lite`（轻量版）
+**典型仓库**（路径都在 `foundation/arkui/` 下，不是根目录）：
 
-**什么时候来**：改组件行为、查布局算法、看绘制指令怎么生成。第 30–33 篇全在这里。
+```xml
+<project name="arkui_ace_engine" path="foundation/arkui/ace_engine" groups="default,ohos:small,ohos:standard,ohos:system"/>
+<project name="arkui_ace_engine_lite" path="foundation/arkui/ace_engine_lite" groups="default,ohos:mini,ohos:small"/>
+<project name="arkui_ui_lite" path="foundation/arkui/ui_lite" groups="default,ohos:mini,ohos:small,ohos:standard,ohos:system"/>
+```
 
-**易混淆点**：`arkui/` 和 `foundation/arkui` 容易混。主干里 `ace_engine` 在 `foundation/arkui/` 下，`arkui_ui_lite` 在 `arkui/` 下（轻量）。看具体分支，路径可能有调整，认仓库名比认路径可靠。
+**什么时候来**：改组件行为、查布局算法、看绘制指令怎么生成。
+
+**易混淆点**：7.0 没有根目录 `arkui/`。标准实现和 lite 实现都在 `foundation/arkui/`。认 `path`，不要按旧分支记成两个根。
 
 ### 2.3 `arkcompiler/` —— 运行时
 
@@ -185,7 +222,7 @@ repo sync -c -g default,standard -j8 --no-tags
 
 **管什么**：GN 模板、编译配置、构建脚本、镜像打包。
 
-**典型子目录**：`config`（全局编译配置）、`templates`（`ohos_shared_library` 等模板）、`loader`（bundle.json 加载）、`ohos`（镜像与打包）、`hb`（构建入口工具）、`scripts`
+**典型子目录**：`config`（全局编译配置）、`templates`（`ohos_shared_library` 等模板）、`hb/services/loader.py`（bundle.json 加载，没有 `build/loader/` 这个目录）、`ohos`（镜像与打包）、`hb`（构建入口）、`build_scripts/build.sh`（根目录 `./build.sh` 的链接目标）
 
 **什么时候来**：加一种新的 target 类型、改全局编译选项、查镜像怎么打包。第 07–14 篇全在这。
 
@@ -784,11 +821,11 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 
 **判断方法**：看 `bundle.json` 的 `adapted_system_type`。两个都支持 standard 的，才是真正的重复。
 
-### 困惑二：为什么 `arkui` 在两个地方都有？
+### 困惑二：`ace_engine` 和 `ace_engine_lite` 是不是两个根目录？
 
-主干里 UI 框架在 `foundation/arkui/ace_engine`，轻量实现在 `arkui/` 下。历史迁移造成的，认仓库名不认路径。
+7.0 都在 `foundation/arkui/` 下：`ace_engine`、`ace_engine_lite`、`ui_lite`。根上没有另一个 `arkui/`。
 
-**实用做法**：在 gitcode 搜 `ace_engine`，看它落在哪个路径，以搜索结果为准。
+**实用做法**：看 `ohos.xml` 里该 project 的 `path`，以清单为准。
 
 ### 困惑三：`device` 和 `vendor` 到底谁管配置？
 
@@ -867,7 +904,7 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 
 **反例二：以为"一个部件一个目录"。**
 
-`foundation/arkui/ace_engine` 是一个部件，但它内部按渲染后端、按产品形态分了好几套实现，最终产出多个 target：给标准系统的完整版、给富设备的裁剪版、给轻量系统的 `ace_engine_lite`（其实在另一个仓 `arkui/arkui_ace_engine_lite`）。所以"这个函数在哪"这个问题，光靠仓库定位还不够，必须再叠一层"哪个 target 编进去了"。方法就是看这个文件出现在哪个 `BUILD.gn` 的 `sources` 里。
+`foundation/arkui/ace_engine` 是一个部件，但它内部按渲染后端、按产品形态分了好几套实现，最终产出多个 target：给标准系统的完整版、给富设备的裁剪版、给轻量系统的 `ace_engine_lite`（另一个仓，路径是 `foundation/arkui/ace_engine_lite`）。所以"这个函数在哪"这个问题，光靠仓库定位还不够，必须再叠一层"哪个 target 编进去了"。方法就是看这个文件出现在哪个 `BUILD.gn` 的 `sources` 里。
 
 这也是为什么第 6.1 节强调"先看它属于哪个 target"——同一个仓里，两个文件可能编进完全不同的产物，改错地方的现象就是"我明明改了，怎么没生效"。
 
@@ -885,7 +922,7 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 
 这一篇的作业很具体，做完你对目录就有肌肉记忆了。
 
-**第一件**：在你自己的仓库里，找出 `vendor/revoview/wukong100/config.json`，数一下它列了多少个子系统、多少个部件。这个数字就是"这套系统在这块板上到底有多大"。
+**第一件**：打开 `vendor/revoview/wukong100/config.json`，数 `subsystems` 数组。7.0 这份文件显式是 26 个子系统、67 个部件，并且 `inherit` 了 `productdefine/common/inherit/rich.json` 和 `chipset_common.json`。只数显式列表，会漏掉继承进来的部件。
 
 **第二件**：随便挑三个部件（建议 `init`、`samgr`、`ace_engine`），打开它们的 `bundle.json`，写下：所属子系统、适配的系统类型、依赖了哪些部件。三个写完，你会对"部件"有实感。
 
@@ -901,7 +938,7 @@ gitcode 支持全局代码搜索。搜**类名、函数名、宏名**，比搜�
 
 | 天 | 任务 | 目的 |
 | --- | --- | --- |
-| 第 1 天 | 把 14 个一级目录各打开一次，看子目录名 | 建立空间记忆 |
+| 第 1 天 | 按 `ohos.xml` 的一级 `path` 各打开一次，确认没有根目录 `arkui/` | 建立空间记忆 |
 | 第 2 天 | 读三个部件的 `bundle.json`（init、samgr、ace_engine） | 理解"部件"的边界 |
 | 第 3 天 | 用 `"subsystem": "graphic"` 搜一遍 | 练字段检索 |
 | 第 4 天 | 读 `device/board/revoview/wukong100/config.gni` 和 `device.gni` | 认识板级配置 |

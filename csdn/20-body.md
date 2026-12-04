@@ -1,7 +1,7 @@
 # 20｜合成与上屏：从图层到点亮屏幕
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：渲染专题第 4 篇，也是"一帧旅程"的最后一公里。接 17 篇的 ⑧⑨⑩。
 > 说明：源码走读；硬件细节随平台不同，判断方法优先。
 
@@ -18,6 +18,38 @@
 **第四句：上屏的最后一段，决定"节奏"。** 合成完成不等于"用户看见"；**要等面板扫描到那一行，才算真的亮起来。**
 
 ---
+
+## 源码落点（OpenHarmony-7.0-Release）
+
+合成提交在 render_service 的 pipeline。下面是 7.0 上实际存在的合成入口。
+
+路径：`foundation/graphic/graphic_2d/rosen/modules/render_service/core/pipeline/rs_processor.cpp`
+
+```cpp
+bool RSProcessor::UpdateMirrorInfo(DrawableV2::RSLogicalDisplayRenderNodeDrawable& displayDrawable)
+{
+    auto& params = displayDrawable.GetRenderParams();
+    if (params == nullptr) {
+        RS_LOGE("RSProcess::UpdateMirrorInfo params is null!");
+        return false;
+    }
+    auto displayParams = static_cast<RSLogicalDisplayRenderParams*>(params.get());
+    screenInfo_.rotation = displayParams->GetNodeRotation();
+    // CalculateScreenTransformMatrix
+    auto mirroredNodeDrawable = displayParams->GetMirrorSourceDrawable().lock();
+    isMirror_ = mirroredNodeDrawable != nullptr;
+    if (mirroredNodeDrawable && mirroredNodeDrawable->GetRenderParams()) {
+        auto& mirrorNodeParam = mirroredNodeDrawable->GetRenderParams();
+        CalculateMirrorAdaptiveCoefficient(static_cast<float>(params->GetBounds().GetWidth()),
+            static_cast<float>(params->GetBounds().GetHeight()),
+            static_cast<float>(mirrorNodeParam->GetBounds().GetWidth()),
+            static_cast<float>(mirrorNodeParam->GetBounds().GetHeight()));
+    }
+    return true;
+}
+```
+
+这是 OpenHarmony-7.0-Release 上该文件的原文。
 
 ## 2 定位与边界
 
@@ -231,7 +263,7 @@
 
 ---
 
-## 13 oriole（P7885）上的具体影响
+## 13 wukong100（P7885）上的具体影响
 
 **三路显示。** 三块面板、三套时序、三份缓冲区。**任何"共用一条合成路径"的设计，都会让"一路卡"变成"三路卡"。**
 
@@ -641,7 +673,7 @@
 
 **判据：** 出现"多屏问题"时，**先问"它们共用什么"**，而不是"谁慢"。共用得越多，越要小心。
 
-**在 oriole 上的具体表现：** 三路输出意味着"三份缓冲区 + 三套时序"。**如果某一路接了 4K 面板，光是"一块缓冲区的字节数"就会把内存池压紧**，进而影响另外两路"能不能及时拿到缓冲"。
+**在 wukong100 上的具体表现：** 三路输出意味着"三份缓冲区 + 三套时序"。**如果某一路接了 4K 面板，光是"一块缓冲区的字节数"就会把内存池压紧**，进而影响另外两路"能不能及时拿到缓冲"。
 
 ---
 
@@ -771,7 +803,3 @@
 （全文结束，可直接按长文发布。）
 （字数与配图均已核对完毕。）
 （本篇完稿，可发布。）
-
-## 下一篇
-
-21｜统一渲染：7.0 把责任重新划了一遍

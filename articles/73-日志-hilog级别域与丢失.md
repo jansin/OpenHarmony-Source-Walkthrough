@@ -277,7 +277,9 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 A：一份“日志看不到”分诊表
+下面把前面的判断做成可以直接对照的材料。
+
+## 一份“日志看不到”分诊表
 
 第一行，完全没有。查级别阈值、查是否服务未起、查是否“进程被隔离”。
 
@@ -293,7 +295,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 B：一次“关键错误日志消失了”的复盘
+## 一次“关键错误日志消失了”的复盘
 
 现象：线上出问题，日志里找不到那条错误。
 
@@ -311,7 +313,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 C：一次“加了日志更卡了”的复盘
+## 一次“加了日志更卡了”的复盘
 
 现象：为排查卡顿加了大量日志，结果更卡。
 
@@ -331,7 +333,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 D：日志的“三个读者”
+## 日志的“三个读者”
 
 读者一，出问题时的自己。要“时间 + 上下文 + 错误码”。
 
@@ -347,7 +349,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 E：落盘策略的四个参数
+## 落盘策略的四个参数
 
 参数一，单文件大小。太大不便传输，太小切分频繁。
 
@@ -363,7 +365,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 F：五个指标
+## 五个指标
 
 指标一，日志条数/秒。突增说明“有循环在刷”。
 
@@ -379,7 +381,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 G：别做的六件事
+## 别做的六件事
 
 第一件，不要在循环体里无条件打日志。
 
@@ -397,7 +399,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 H：四个“反直觉”的事实
+## 四个“反直觉”的事实
 
 事实一，日志“写成功”不等于“看得到”，中间还有过滤与丢弃。
 
@@ -411,7 +413,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 I：给日志写测试的三个用例
+## 给日志写测试的三个用例
 
 用例一，私有字段。确认落盘后不可见。
 
@@ -423,7 +425,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 J：把本篇压缩成一张表
+## 把本篇压缩成一张表
 
 | 要素 | 作用 | 填错的表现 | 怎么改 |
 |---|---|---|---|
@@ -435,7 +437,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 K：三个自查问题
+## 三个自查问题
 
 一，这条日志谁需要看，他会在什么级别看？
 
@@ -447,7 +449,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 L：日志与“可观测性”的三根柱子
+## 日志与“可观测性”的三根柱子
 
 第一根，日志。回答“发生了什么”。
 
@@ -465,7 +467,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 M：一次“日志时间戳对不上”的复盘
+## 一次“日志时间戳对不上”的复盘
 
 现象：两条日志顺序颠倒，看起来“后发生的先出现”。
 
@@ -485,7 +487,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 N：日志规范的四条模板
+## 日志规范的四条模板
 
 模板一，流程节点：`进入/退出 动作名, key=%{public}s`。
 
@@ -503,7 +505,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 O：结语与衔接
+## 结语与衔接
 
 日志是“系统的黑匣子”：出事之后，它是唯一能回溯的证据。
 
@@ -521,13 +523,13 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 P：本篇的一句话
+## 本篇的一句话
 
 **三要素要写对，级别要按读者定，日志要当成本来算。三样守住，黑匣子才管用。**
 
 ---
 
-## 附录 Q：抓日志的三种姿势
+## 抓日志的三种姿势
 
 姿势一，实时看。连着设备，按域、标签、级别过滤，边操作边看。适合复现。
 
@@ -543,7 +545,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 R：一次“只在用户手里出问题”的复盘
+## 一次“只在用户手里出问题”的复盘
 
 现象：实验室复现不了，用户频频反馈。
 
@@ -561,7 +563,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 S：三个“日志设计”的取舍
+## 三个“日志设计”的取舍
 
 取舍一，结构化还是自然语言。结构化好聚合，自然语言好读。折中是“键值 + 描述”。
 
@@ -575,7 +577,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 T：一次“日志把磁盘写满”的复盘
+## 一次“日志把磁盘写满”的复盘
 
 现象：设备存储报警，排查发现日志文件占了几个 G。
 
@@ -595,7 +597,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 U：三个“沟通用”的写法
+## 三个“沟通用”的写法
 
 写法一，给结论前先给“证据位置”。比如“日志第 1234 行开始”。
 
@@ -611,7 +613,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 V：日志与“隐私红线”
+## 日志与“隐私红线”
 
 三条红线：不打印完整账号、不打印精确位置、不打印设备唯一标识。
 
@@ -627,7 +629,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 W：一份“日志评审清单”
+## 一份“日志评审清单”
 
 一，三要素齐吗？
 
@@ -651,7 +653,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 X：一次“日志里全是乱码”的复盘
+## 一次“日志里全是乱码”的复盘
 
 现象：取回来的日志中文是乱码。
 
@@ -671,7 +673,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 Y：末段补记
+## 末段补记
 
 写到这里，日志这一篇可以收尾了。把整篇压成一句更长的话：
 
@@ -687,7 +689,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 Z：三个“采访式”问题
+## 三个“采访式”问题
 
 问题一，如果这条日志打到 10 万条，系统会怎样？
 
@@ -703,7 +705,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 AA：把“日志能力”拆成四项
+## AA：把“日志能力”拆成四项
 
 第一项，产生。能不能按规范写出“三要素齐、级别对”的日志。
 
@@ -721,7 +723,7 @@ OH_LOG_Print(LOG_APP, LOG_INFO, DOMAIN, "MediaService",
 
 ---
 
-## 附录 AB：最后一段
+## AB：最后一段
 
 **日志的终极目标是“让人不用问”。** 出事时，答案在日志里，不必打电话给写代码的人。
 

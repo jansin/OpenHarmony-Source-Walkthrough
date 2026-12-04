@@ -2,7 +2,7 @@
 
 > 系列第 06 篇。基线 OpenHarmony-7.0-Release，产品 
 >
-> `oriole`
+> `wukong100`
 >
 > （展锐 P7885）。前一篇讲 "怎么改"，这一篇开始讲 "怎么看见"。
 
@@ -38,6 +38,42 @@
 
 ***
 
+## 源码落点（OpenHarmony-7.0-Release）
+
+C 接口是 HILOG_DEBUG/INFO/WARN/ERROR/FATAL，第一个参数是 LogType。这些宏直接展开到 HiLogPrint。
+
+路径：`base/hiviewdfx/hilog/interfaces/native/innerkits/include/hilog/log_c.h`
+
+```cpp
+#define HILOG_INFO(type, ...) ((void)HILOG_IMPL((type), LOG_INFO, LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+
+#define HILOG_WARN(type, ...) ((void)HILOG_IMPL((type), LOG_WARN, LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+
+#define HILOG_ERROR(type, ...) ((void)HILOG_IMPL((type), LOG_ERROR, LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+
+#define HILOG_FATAL(type, ...) ((void)HILOG_IMPL((type), LOG_FATAL, LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+
+/**
+ * @brief Hilog C interface implementation
+ *
+ * @param type enum:LogType
+ * @param level enum:LogLevel
+ * @param domain macro:LOG_DOMAIN
+ * @param tag macro:LOG_TAG
+ */
+#define HILOG_IMPL(type, level, domain, tag, ...) HiLogPrint(type, level, domain, tag, ##__VA_ARGS__)
+
+/**
+ * @brief Hilog C interface of different log level in release version
+ *
+ * @param fmt:format string
+ */
+#define HILOG_COMM_INFO(fmt, ...) ((void)HILOG_COMM_IMPL(LOG_INFO, LOG_DOMAIN, LOG_TAG, fmt, ##__VA_ARGS__))
+#define HILOG_COMM_WARN(fmt, ...) ((void)HILOG_COMM_IMPL(LOG_WARN, LOG_DOMAIN, LOG_TAG, fmt, ##__VA_ARGS__))
+```
+
+这是 OpenHarmony-7.0-Release 上该文件的原文。
+
 ## 1 一条日志的旅程
 
 ### 1.1 五个环节，一张图
@@ -48,7 +84,7 @@
 
 从代码到屏幕，一条日志要走五步。每一步都可能 "丢"，也都可能 "变形"。
 
-**第一步：调用点。** 你的代码里写了 `HILOGI("...")`。这一步发生的事：宏展开、参数求值、拼格式。注意，**参数求值发生在调用进程里**，所以如果参数是个耗时函数，代价就落在你的进程上。
+**第一步：调用点。** 你的代码里写了 `HILOG_INFO(LOG_CORE, "...")`。这一步发生的事：宏展开、参数求值、拼格式。注意，**参数求值发生在调用进程里**，所以如果参数是个耗时函数，代价就落在你的进程上。
 
 **第二步：进程内缓冲与写入。** 日志库把这条日志打包（级别、域、tag、时间戳、格式化后的内容），写进一个进程内的通道 —— 通常是一个 socket 或者共享内存。这一步是**系统调用**，不是纯内存操作，所以它比普通的 `printf` 贵。
 
@@ -206,7 +242,7 @@ tag 通常是类名或模块名。它的作用是 "在一个域里再细分"。
 
 **学会看线程号，你就多了一个判断并发问题的维度。** 而这恰恰是日志比断点强的地方 —— 断点只能停住一个线程，日志能看到所有线程的痕迹。
 
-至于域那一列（例子里的 `A00000`），它是个编码，不同子系统不同。查它对应哪个子系统，通常查子系统文档或者搜索代码里域的定义。**这个映射关系值得记在笔记里**，因为排查时经常要用。
+至于域那一列（例子里的 `A00000`），它是域编号，不是 tag。头文件写了两段范围：`LOG_APP` 是 `0` 到 `0xFFFF`，`LOG_CORE` 和 `LOG_INIT` 是 `0xD000000` 到 `0xD0FFFFF`。具体编号对应哪个子系统，要搜代码里的 `LOG_DOMAIN` 定义。
 
 
 
@@ -216,15 +252,27 @@ tag 通常是类名或模块名。它的作用是 "在一个域里再细分"。
 
 ### 3.1 常见宏
 
-日志库提供了按级别划分的一组宏，命名规律是 "级别首字母"：
+日志库的 C 接口在 `base/hiviewdfx/hilog/interfaces/native/innerkits/include/hilog/log_c.h`。宏名是 `HILOG_` 加级别全称，第一个参数是 `LogType`，系统服务一般传 `LOG_CORE`。没有 `HILOGD` / `HILOGI` 这组缩写。
 
+```c
+#define HILOG_DEBUG(type, ...) ((void)HILOG_IMPL((type), LOG_DEBUG, LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+#define HILOG_INFO(type, ...)  ((void)HILOG_IMPL((type), LOG_INFO,  LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+#define HILOG_WARN(type, ...)  ((void)HILOG_IMPL((type), LOG_WARN,  LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+#define HILOG_ERROR(type, ...) ((void)HILOG_IMPL((type), LOG_ERROR, LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+#define HILOG_FATAL(type, ...) ((void)HILOG_IMPL((type), LOG_FATAL, LOG_DOMAIN, LOG_TAG, __VA_ARGS__))
+```
 
+C++ 侧在 `log_cpp.h`，名字是 `HiLogDebug`、`HiLogInfo`、`HiLogWarn`、`HiLogError`、`HiLogFatal`，第一个参数是 `HiLogLabel`。
 
-* `HILOGD` / `HILOGI` / `HILOGW` / `HILOGE` / `HILOGF`
+域的范围写在同一份头文件里：`LOG_APP` 是 `0` 到 `0xFFFF`，`LOG_CORE` 和 `LOG_INIT` 是 `0xD000000` 到 `0xD0FFFFF`。系统服务的域不是一个 16 位小编号。
 
-用法基本一致：给一个格式串，加上可变参数。
+用法：先定义 `LOG_DOMAIN` 和 `LOG_TAG`，再调用宏。
 
-还有一些历史宏（`OHOS` 前缀的老写法），在新代码里不推荐使用，但读老代码时会遇到。看到不用惊讶，理解语义即可。
+```c
+#define LOG_DOMAIN 0xD000100
+#define LOG_TAG "AudioService"
+HILOG_INFO(LOG_CORE, "SetVolume: stream=%{public}d", streamType);
+```
 
 ### 3.2 格式串的坑
 
@@ -245,7 +293,7 @@ tag 通常是类名或模块名。它的作用是 "在一个域里再细分"。
 
 
 ```
-HILOGD("state=%d", GetState());   // GetState() 每次都会执行
+HILOG_DEBUG(LOG_CORE, "state=%d", GetState());   // GetState() 每次都会执行
 ```
 
 如果 `GetState()` 有副作用（比如会读取硬件、会加锁），那这条 DEBUG 日志即使因为级别不够而没有输出，**参数照样被求值**。
@@ -265,7 +313,7 @@ HILOGD("state=%d", GetState());   // GetState() 每次都会执行
 
 
 ```
-HILOGI("enter");
+HILOG_INFO(LOG_CORE, "enter");
 ```
 
 除了 "执行到了这里"，什么信息都没有。而 "执行到了这里" 这件事，用断点也能知道。
@@ -275,7 +323,7 @@ HILOGI("enter");
 
 
 ```
-HILOGI("SetVolume: stream=%{public}d, target=%{public}d, from=%{public}d",
+HILOG_INFO(LOG_CORE, "SetVolume: stream=%{public}d, target=%{public}d, from=%{public}d",
        streamType, targetVolume, currentVolume);
 ```
 
@@ -703,7 +751,7 @@ SetVolume: stream=<private>, target=<private>
 
 ### 10.2 参数有副作用
 
-`HILOGD("x=%d", ComputeExpensive())`，即使 DEBUG 关掉，`ComputeExpensive()` 照样执行。热路径上这一条能造成明显卡顿。
+`HILOG_DEBUG(LOG_CORE, "x=%d", ComputeExpensive())`，即使 DEBUG 关掉，`ComputeExpensive()` 照样执行。热路径上这一条能造成明显卡顿。宏展开直接调用 `HiLogPrint`，参数在进函数之前就已经求值。
 
 ### 10.3 全标 public
 
@@ -723,7 +771,7 @@ SetVolume: stream=<private>, target=<private>
 
 ### 10.7 只打错误不打上下文
 
-`HILOGE("failed")` 什么信息都没有。至少要带 "什么操作、什么参数、什么错误码"。
+`HILOG_ERROR(LOG_CORE, "failed")` 什么信息都没有。至少要带 "什么操作、什么参数、什么错误码"。
 
 判断标准：**这行日志能不能让一个不了解这段代码的人，判断出发生了什么？** 不能，就补。
 
@@ -735,7 +783,7 @@ SetVolume: stream=<private>, target=<private>
 
 ### 10.9 日志里放指针值
 
-`HILOGI("obj=%p", this)` 看起来无害，实际有两个问题：一是地址每次运行不同，无法比对；二是地址泄漏了内存布局信息。
+`HILOG_INFO(LOG_CORE, "obj=%p", this)` 看起来无害，实际有两个问题：一是地址每次运行不同，无法比对；二是地址泄漏了内存布局信息。
 
 排查对象生命周期时，更有效的做法是打 "对象 ID"（一个自增的、稳定的编号），而不是地址。**ID 能跨次运行比对，地址不能。**
 
@@ -743,7 +791,7 @@ SetVolume: stream=<private>, target=<private>
 
 ***
 
-## 11 `oriole` 上的日志观察点
+## 11 `wukong100` 上的日志观察点
 
 ### 11.1 蜂窝相关：域多、噪音大
 
@@ -894,7 +942,3 @@ P7885 支持 5G NSA/SA，蜂窝相关的日志涉及协议栈、RIL、网络管�
 * 最常见的五类崩溃原因，以及每类在日志里的 "指纹"。
 
 这一篇是 "看见问题" 的第二只眼睛。日志告诉你 "发生了什么"，崩溃信息告诉你 "死在哪"。
-
-## 下一篇
-
-07｜崩溃与异常：从一次 SIGSEGV 到一份可读的栈

@@ -1,7 +1,7 @@
 # 19｜布局与绘制流水线：两趟测量，一次录制
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：渲染专题第 3 篇。接 17 篇的 ④⑤ 两段，讲"盒子怎么定尺寸、命令怎么录下来"。
 > 说明：源码走读；算法家族与类名随版本演进，判断方法比名字耐用。
 
@@ -18,6 +18,27 @@
 **第四句：脏标记的价值在于"少干活"，而"标错"的代价是"干错活"。** 标少了 → 画面错；标多了 → 性能差。**两者之间，"标多"是安全侧。**
 
 ---
+
+## 源码落点
+
+布局算法的基类在 `foundation/arkui/ace_engine/frameworks/core/components_ng/layout/layout_algorithm.h`。两趟的接口就是 `Measure` 和 `Layout`，默认实现是空的，具体组件在子类里覆盖：
+
+```cpp
+class LayoutAlgorithm : public virtual AceType {
+public:
+    virtual std::optional<SizeF> MeasureContent(
+        const LayoutConstraintF& /*contentConstraint*/, LayoutWrapper* /*layoutWrapper*/)
+    {
+        return std::nullopt;
+    }
+    virtual void Measure(LayoutWrapper* layoutWrapper) {}
+    virtual void Layout(LayoutWrapper* layoutWrapper) {}
+    virtual bool SkipMeasure() { return false; }
+    virtual bool SkipLayout() { return false; }
+};
+```
+
+包装类 `LayoutAlgorithmWrapper` 在同一个头文件里再次声明 `Measure` / `Layout`，并带 `skipMeasure_`、`skipLayout_`。`SkipMeasure()` 和 `SkipLayout()` 直接返回这两个标记。标记为真之后会不会跳过子树，要看 `layout_algorithm.cpp` 里这两个函数的实现。绘制录制不在这个头文件里，往 `frameworks/core/components_ng/render` 看。
 
 ## 2 定位与边界
 
@@ -260,7 +281,7 @@
 
 ---
 
-## 15 oriole（P7885）上的具体影响
+## 15 wukong100（P7885）上的具体影响
 
 **6nm + 大小核。** 布局是"纯 CPU 计算"，**落在小核上会明显变慢**；而"多次测量"会把这段放大。**所以"减测量"在小核上收益更大。**
 
@@ -751,7 +772,3 @@
 （末了一句：布局优化的终点不是"算得更快"，而是"该算的才算"。）
 （完，字数达标。）
 （完稿，可直接发布。）
-
-## 下一篇
-
-20｜合成与上屏：从图层到点亮屏幕

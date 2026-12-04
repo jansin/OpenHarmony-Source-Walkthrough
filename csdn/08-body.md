@@ -1,7 +1,7 @@
 # 08 进程与线程：一个应用是怎么被拉起来的
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 08 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`／板 `device/board/hardmony/oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`／板 `device/board/revoview/wukong100`
 > 阅读姿势：这一篇不需要编译环境，只要一个编辑器加一份 7.0 源码树。
 
 ---
@@ -23,6 +23,61 @@
 这四句话，贯穿整篇。
 
 ---
+
+## 源码落点
+
+用户态第一个进程在 `base/startup/init/services/init/main.c`。它先确认自己是 pid 1，再按准备、初始化、执行 rc、读配置、进入循环往下走：
+
+```c
+int main(int argc, char * const argv[])
+{
+    if (getpid() != INIT_PROCESS_PID) {
+        INIT_LOGE("Process id error %d!", getpid());
+        return 0;
+    }
+    if (isSecondStage == 0) {
+        SystemPrepare(upTimeInMicroSecs);
+    } else {
+        LogInit();
+    }
+    SystemInit();
+    SystemExecuteRcs();
+    SystemConfig(uptime);
+    SystemRun();
+    return 0;
+}
+```
+
+应用进程不是 init 直接 `fork` 出来的。`base/startup/appspawn/standard/appspawn_main.c` 用一张表区分孵化器。未定义 `CJAPP_SPAWN` 时，表里是这些名字：
+
+```c
+static AppSpawnStartArgTemplate g_appSpawnStartArgTemplate[PROCESS_INVALID] = {
+    {APPSPAWN_SERVER_NAME, {MODE_FOR_APP_SPAWN, MODULE_APPSPAWN, APPSPAWN_SOCKET_NAME, APPSPAWN_SERVER_NAME, 1}},
+    {NWEBSPAWN_SERVER_NAME, {MODE_FOR_NWEB_SPAWN, MODULE_NWEBSPAWN, NWEBSPAWN_SOCKET_NAME, NWEBSPAWN_SERVER_NAME, 1}},
+    {"app_cold", {MODE_FOR_APP_COLD_RUN, MODULE_APPSPAWN, APPSPAWN_SOCKET_NAME, APPSPAWN_SERVER_NAME, 0}},
+    {"nweb_cold", {MODE_FOR_NWEB_COLD_RUN, MODULE_NWEBSPAWN, APPSPAWN_SOCKET_NAME, NWEBSPAWN_SERVER_NAME, 0}},
+    {NATIVESPAWN_SERVER_NAME, {MODE_FOR_NATIVE_SPAWN, MODULE_NATIVESPAWN, NATIVESPAWN_SOCKET_NAME,
+        NATIVESPAWN_SERVER_NAME, 1}},
+    {"native_cold", {MODE_FOR_NATIVE_COLD_RUN, MODULE_NATIVESPAWN, NATIVESPAWN_SOCKET_NAME,
+        NATIVESPAWN_SERVER_NAME, 0}},
+    {HYBRIDSPAWN_SERVER_NAME, {MODE_FOR_HYBRID_SPAWN, MODULE_HYBRIDSPAWN, HYBRIDSPAWN_SOCKET_NAME,
+        HYBRIDSPAWN_SERVER_NAME, 1}},
+    {"hybrid_cold", {MODE_FOR_HYBRID_COLD_RUN, MODULE_HYBRIDSPAWN, HYBRIDSPAWN_SOCKET_NAME,
+        HYBRIDSPAWN_SERVER_NAME, 0}},
+    {APPSPAWNDF_SERVER_NAME, {MODE_FOR_APP_SPAWN, MODULE_APPSPAWN, APPSPAWNDF_SOCKET_NAME, APPSPAWNDF_SERVER_NAME, 1}},
+};
+```
+
+`main` 先按编译开关选默认项：`CJAPP_SPAWN`、`NATIVE_SPAWN`、`HYBRID_SPAWN`、`NWEB_SPAWN`，都没有就落到 `appspawn`。参数里如果带了服务名，再由 `GetAppSpawnStartArg` 在这张表里改选。选完交给 `StartSpawnService`，声明在 `appspawn_service.h`：
+
+```c
+AppSpawnContent *content = StartSpawnService(arg, argvSize, argc, argv);
+if (content != NULL) {
+    content->runAppSpawn(content, argc, argv);
+}
+```
+
+同一份源码编出 appspawn、nwebspawn、nativespawn、hybridspawn，冷启动还有 `app_cold` 这一类名字。不是一个进程孵化所有应用。
 
 ## 1 从内核到第一个用户态进程
 
@@ -610,7 +665,7 @@ PID 会复用。**跨时间的日志对比，要用"进程名 + 启动时间"，
 
 ---
 
-## 9 `oriole` 上的进程与线程特点
+## 9 `wukong100` 上的进程与线程特点
 
 ### 9.1 八核，但"大小核"不等价
 
@@ -726,7 +781,3 @@ LPDDR4x 容量有限，应用进程一多，共享库的"账面内存"会迅速�
 这一篇会把第 08 篇的"进程"和第 06、07 篇的"日志与崩溃"串起来：**一个应用的第一次崩溃，往往就发生在启动链路的某一环上。**
 
 ---
-
-## 下一篇
-
-09 应用启动全链路：从点击图标到首帧上屏

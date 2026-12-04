@@ -3,7 +3,7 @@
 > 系列：OpenHarmony 7.0 Release 源码走读・第 14 篇
 > 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 
 >
-> `oriole`
+> `wukong100`
 > 这一篇讲 "应用是怎么被装进来的"：包里有什么、怎么校验、怎么落地、怎么建沙箱。
 
 ***
@@ -23,6 +23,38 @@
 这四句话，决定了你排查安装问题的方向。
 
 ***
+
+## 源码落点
+
+安装入口在 `foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_installer.cpp`。单包安装按用户循环或直接进 `InstallBundle`，结束时用 `statusReceiver_->OnFinished` 把结果交回去：
+
+```cpp
+void BundleInstaller::Install(const std::string &bundleFilePath, const InstallParam &installParam)
+{
+    ErrCode resultCode = ERR_OK;
+    if (installParam.userId == Constants::ALL_USERID) {
+        auto userInstallParam = installParam;
+        userInstallParam.allUser = true;
+        for (auto userId : GetExistsCommonUserIds()) {
+            userInstallParam.userId = userId;
+            userInstallParam.installFlag = InstallFlag::REPLACE_EXISTING;
+            resultCode = InstallBundle(bundleFilePath, userInstallParam, Constants::AppType::THIRD_PARTY_APP);
+            ResetInstallProperties();
+        }
+        NotifyAllBundleStatus();
+    } else {
+        resultCode = InstallBundle(bundleFilePath, installParam, Constants::AppType::THIRD_PARTY_APP);
+        InstallForAllUsers(installParam);
+    }
+    std::string resultMsg = GetCheckResultMsg();
+    SetCheckResultMsg("");
+    if (statusReceiver_ != nullptr) {
+        statusReceiver_->OnFinished(resultCode, resultMsg);
+    }
+}
+```
+
+校验和落盘在 `InstallBundle` 以及同目录的 `base_bundle_installer.cpp`。签名对不上时，失败码从那里返回，不会在这个外壳函数里重新计算摘要。
 
 ## 1 一个 HAP 里到底有什么
 
@@ -327,7 +359,7 @@
 
 ***
 
-## 8 `oriole` 上的包管理特点
+## 8 `wukong100` 上的包管理特点
 
 ### 8.1 预置与 "产品覆盖"
 
@@ -566,7 +598,9 @@
 
 ***
 
-## 16 附录一：四个 "只看包与配置" 的练习
+下面把前面的判断做成可以直接对照的材料。
+
+## 16 四个 "只看包与配置" 的练习
 
 ### 练习一：从清单反推 "应用能干什么"
 
@@ -602,7 +636,7 @@
 
 ***
 
-## 17 附录二：一次 "安装失败" 的复盘
+## 17 一次 "安装失败" 的复盘
 
 ### 现象
 
@@ -656,7 +690,7 @@
 
 ***
 
-## 18 附录三：五个常见问题的直答
+## 18 五个常见问题的直答
 
 **问题一：为什么 "自己签的包装不上"？**
 
@@ -682,7 +716,7 @@
 
 ***
 
-## 19 附录四：安装六步的 "时间账"
+## 19 安装六步的 "时间账"
 
 把六步的耗时量级列出来（经验值，随包大小与设备变化）：
 
@@ -705,7 +739,7 @@
 
 **这也是 "资源要打包成一个大文件" 的原因之一：** 一万个小文件，落地时要一万次元数据更新。
 
-## 20 附录五：包、安装、沙箱的 "三段对照"
+## 20 包、安装、沙箱的 "三段对照"
 
 把同一个应用在三个阶段的 "身份" 列出来，能看清很多问题：
 
@@ -723,7 +757,7 @@
 
 ***
 
-## 21 附录六：三个高频误判
+## 21 三个高频误判
 
 ### 误判一：把 "安装失败" 当 "签名问题"
 
@@ -747,7 +781,7 @@
 
 ***
 
-## 22 附录七：一个 "最小可用" 的安装流程设计
+## 22 一个 "最小可用" 的安装流程设计
 
 如果要从零设计一个 "安装流程"，最小可用的版本是五步：
 
@@ -769,7 +803,7 @@
 
 **代价是 "短时间占两份空间"。** 空间紧张时，可以用 "增量落地" 折中，但那就回到 "可能半新半旧" 的风险里 ——**这是一个明确的取舍，不是 "免费午餐"。**
 
-## 23 附录八：四个 "安装期可观测" 的点
+## 23 四个 "安装期可观测" 的点
 
 即使不跑设备，也能从 "包与配置" 推断出四个可观测点，用来设计测试用例：
 
@@ -797,7 +831,7 @@
 
 下一篇（15 篇）从 "应用被装好之后" 开始：**框架怎么让它按顺序活着** —— 生命周期、窗口、页面栈、状态恢复。
 
-## 24 附录九：一个 "三条线" 的检查法
+## 24 一个 "三条线" 的检查法
 
 任何安装类问题，都可以用 "三条线" 快速定位：
 
@@ -816,7 +850,3 @@
 **对齐环境，是比 "多试几次" 更有效的排查方式。**
 
 再补一个数量口径的说明：本篇所有 "占比、耗时、文件数" 都是量级示例，用来建立 "哪一步贵" 的直觉，不是某个具体包的实测值。真实数值取决于包大小、文件数量、设备存储速度与签名算法。**写文章引用时，请把它们写成 "量级" 而不是 "指标"**，否则读者会拿它去对标，得出 "我的设备不正常" 的错误结论。
-
-## 下一篇
-
-15 应用框架：Ability 与生命周期

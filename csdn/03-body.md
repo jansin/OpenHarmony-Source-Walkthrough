@@ -23,7 +23,7 @@
 
 先给一张全景，后面整篇都在解释它。
 
-![图 1｜构建四阶段：从配置到镜像](配图/03-01-构建四阶段.png)
+![图 1｜构建四阶段：从配置到镜像](../images/03-01-构建四阶段.png)
 
 记住这张图上的四个方框，和它们之间的两条"手递手"：
 
@@ -35,24 +35,55 @@
 
 ---
 
+## 源码落点（OpenHarmony-7.0-Release）
+
+build.sh 检查的 Node.js 版本是 14.21.1，真正编译入口是 build/hb/main.py。
+
+路径：`build/build_scripts/build.sh`
+
+```bash
+# set nodejs and ohpm
+EXPECTED_NODE_VERSION="14.21.1"
+export PATH=${SOURCE_ROOT_DIR}/prebuilts/build-tools/common/nodejs/node-v${EXPECTED_NODE_VERSION}-${NODE_PLATFORM}/bin:$PATH
+```
+
+这是 OpenHarmony-7.0-Release 上该文件的原文。
+
 ## 1 两条命令的真实形状
 
 ### 1.1 `build.sh` 不是构建系统，是"一键脚本"
 
-源码根目录的 `build.sh` 很短。它不是构建逻辑的实现者，而是一个**参数翻译器加分发器**：把你给的人类参数（产品名、是否 ccache、要不要打 32 位）翻译成内部脚本认识的形式，然后把活派给 `build/hb` 这套 Python 工具。
+源码根目录的 `./build.sh` 不是构建逻辑本身。`ohos.xml` 用链接把它指到 `build` 仓：
 
-这件事值得单独强调，因为很多人误以为"构建逻辑写在 `build.sh` 里"。真去读它会失望——里面几乎没有编译相关内容。真正的入口是：
-
-```
-build/hb/main.py        # hb 的主入口，参数解析、阶段调度
-build/hb/build/*.py     # 各阶段的实现
-build/loader/           # bundle.json 收集与 gn 变量生成
-build/config/           # GN 的全局配置与模板
-build/templates/        # ohos_* 编译模板
-build/ohos/             # 镜像打包
+```xml
+<project name="build" path="build" revision="OpenHarmony-7.0-Release">
+    <linkfile dest="build.sh" src="build_scripts/build.sh"/>
+    <linkfile dest=".gn" src="core/gn/dotfile.gn"/>
+    <linkfile dest="build.py" src="build_scripts/build.py"/>
+</project>
 ```
 
-`build.sh` 存在的意义是**兼容和便利**：让不熟悉 hb 的人也能一条命令跑起来，同时把环境检查（Python 版本、prebuilts 是否就绪）挡在前面，避免用户直接调 hb 时撞上更晦涩的错误。
+`build/build_scripts/build.sh` 先做环境准备：检查 shell、要求 Node.js `14.21.1`、初始化 ohpm、跑 `build/scripts/tools_checker.py`。默认再把参数交给 hb：
+
+```bash
+python3 "${SOURCE_ROOT_DIR}/build/hb/main.py" build "${args_list[@]}"
+```
+
+`--using_hb_new=false` 时走 `build/scripts/entry.py`。阶段实现不在 `build/hb/build/`，那个目录不存在；收部件清单的也不是 `build/loader/`。
+
+```
+build/hb/main.py                 # 参数解析、阶段调度
+build/hb/services/preloader.py   # 收 bundle.json，生成部件清单
+build/hb/services/gn.py
+build/hb/services/ninja.py
+build/hb/services/loader.py      # 部件清单装载
+build/hb/modules/                # ohos_build_module.py 等
+build/config/                    # GN 全局配置
+build/templates/                 # ohos_* 编译模板
+build/ohos/                      # 镜像打包
+```
+
+`build.sh` 把环境和参数挡在 hb 前面。编译图的生成和执行在 `build/hb/services/` 与 GN、Ninja 里，不在这个 shell 脚本的后半段。
 
 ### 1.2 为什么用 `hb` 而不是 CMake
 
@@ -415,7 +446,7 @@ ohos_shared_library("foo") {
 - **中间是 `ohos_*_library` / `ohos_executable`**：真正的产物，链接、安装都发生在这里；
 - **底层是 `source_set`**：只汇总源文件，不产出 `.a` 或 `.so`，用来实现"多份产物共享同一批源"。
 
-![图 2｜一个部件的 target 三层结构](配图/03-02-target三层结构.png)
+![图 2｜一个部件的 target 三层结构](../images/03-02-target三层结构.png)
 
 为什么要设第三层？设想一个部件同时要提供一个 `.so`（给运行时用）和一个静态库（给某个只支持静态链接的模块用），两者源文件完全相同。如果直接把源文件写两遍，会出现两种风险：一是两边漏改不同步，二是同一批文件被编两次造成重复符号。
 

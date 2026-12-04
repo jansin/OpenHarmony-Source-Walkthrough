@@ -1,7 +1,7 @@
 # 12 存储与文件系统：数据落在哪里
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 12 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`
 > 这一篇讲"存储"：一个文件怎么从内存落到闪存，为什么"写完就断电"会丢，分区与沙箱目录各放什么。
 
 ---
@@ -21,6 +21,34 @@
 这四句话，是这一篇的骨架。
 
 ---
+
+## 源码落点
+
+磁盘和用户目录的服务进程是 `foundation/filemanagement/storage_service/services/storage_daemon/main.cpp`。它不自己创建文件系统，而是向 samgr 注册，再等云盘和访问令牌服务：
+
+```cpp
+int main()
+{
+    LOGW("storage_daemon start");
+    do {
+        auto samgr = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+        if (samgr != nullptr) {
+            sptr<StorageDaemon::StorageDaemonProvider> sd(new StorageDaemon::StorageDaemonProvider());
+            int ret = samgr->AddSystemAbility(STORAGE_MANAGER_DAEMON_ID, sd);
+            sptr<CloudListener> listenter(new CloudListener());
+            samgr->SubscribeSystemAbility(FILEMANAGEMENT_CLOUD_DAEMON_SERVICE_SA_ID, listenter);
+            samgr->SubscribeSystemAbility(ACCESS_TOKEN_MANAGER_SERVICE_ID, listenter);
+            break;
+        }
+        usleep(SLEEP_TIME_INTERVAL_3MS);
+    } while (true);
+    (void)SetPriority();
+    IPCSkeleton::JoinWorkThread();
+    return 0;
+}
+```
+
+`EXTERNAL_STORAGE_MANAGER` 打开时，`main` 还会启动 `NetlinkManager`，并用 `ParasConfig` 读 `/system/etc/storage_daemon/disk_config`。应用看到的沙箱目录在 `foundation/filemanagement/app_file_service`，不要和 storage_daemon 的挂载混成一层。
 
 ## 1 一个文件的一生：五层结构
 
@@ -352,7 +380,7 @@
 
 ---
 
-## 7 `oriole` 上的存储特点
+## 7 `wukong100` 上的存储特点
 
 ### 7.1 介质速度与"写入放大"
 
@@ -622,7 +650,9 @@ P7885 平台的存储介质以产品实际选型为准（UFS 或 eMMC 都可能�
 
 ---
 
-## 15 附录一：一次读和一次写，时间花在哪
+下面把前面的判断做成可以直接对照的材料。
+
+## 15 一次读和一次写，时间花在哪
 
 ### 15.1 一次"打开并读一个小文件"的构成
 
@@ -670,7 +700,7 @@ P7885 平台的存储介质以产品实际选型为准（UFS 或 eMMC 都可能�
 
 ---
 
-## 16 附录二：四个"只看目录与代码"的练习
+## 16 四个"只看目录与代码"的练习
 
 ### 练习一：数一遍"启动时会打开多少文件"
 
@@ -705,7 +735,7 @@ P7885 平台的存储介质以产品实际选型为准（UFS 或 eMMC 都可能�
 **这条在移植/定制时特别常见：** 老代码习惯"把配置写到安装目录"，在新系统上就"写了但没生效"。
 
 ---
-## 17 附录三：术语对照与"一句话解释"
+## 17 术语对照与"一句话解释"
 
 | 术语 | 一句话解释 | 最容易误解的地方 |
 | --- | --- | --- |
@@ -723,7 +753,7 @@ P7885 平台的存储介质以产品实际选型为准（UFS 或 eMMC 都可能�
 **这张表只做一件事：把"听过但说不清"的词，压成一句能记住的话。** 术语说不清，讨论就会变成"各说各的"，最后谁也没错、问题也没解。
 
 **一个建议：写技术文档时，第一次出现的术语，都配一句"它不是什么"。** 因为误解往往不在"定义"，而在"边界"。
-## 18 附录四：三条能立刻落地的建议
+## 18 三条能立刻落地的建议
 
 **建议一：把"写文件"包装成两个函数，而不是到处直接写。**
 一个叫"写可丢数据"，一个叫"写不可丢数据"。**前者走缓冲，后者走"临时 + 同步 + 改名"。**
@@ -739,7 +769,3 @@ P7885 平台的存储介质以产品实际选型为准（UFS 或 eMMC 都可能�
 **三问都有答案，才说明这个写入流程是"设计过的"，而不是"碰巧能跑"。**
 
 **这三条不需要额外工具、不需要改架构，只需要"在写代码时多问一句"。** 而它们的收益，往往体现在"半年后没有那个偶发的坏文件"。
-
-## 下一篇
-
-13 电源与性能：谁在决定跑多快

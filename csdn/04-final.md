@@ -20,6 +20,30 @@
 
 ---
 
+## 源码落点（OpenHarmony-7.0-Release）
+
+镜像和部件模板在 build 仓。下面是能在 7.0 上打开的构建定义。
+
+路径：`build/ohos.gni`
+
+```gn
+import("//build/config/sanitizers/sanitizers.gni")
+import("//build/ohos/ndk/ndk.gni")
+import("//build/ohos/notice/notice.gni")
+import("//build/ohos/sa_profile/sa_profile.gni")
+import("//build/ohos_var.gni")
+import("//build/toolchain/toolchain.gni")
+
+# import cxx base templates
+import("//build/templates/cxx/cxx.gni")
+if (support_jsapi) {
+  import("//build/ohos/ace/ace.gni")
+  import("//build/ohos/app/app.gni")
+}
+```
+
+这是 OpenHarmony-7.0-Release 上该文件的原文。
+
 ## 1 `out/<product>/` 的目录清单
 
 先把五个角色摆在一张图上，下面逐项拆。
@@ -119,7 +143,7 @@ out/wukong100/obj/foundation/graphic/graphic_2d/xxx.o
 
 ### 2.4 `.abc`：ArkTS 字节码
 
-前三类是 C/C++ 世界的产物。7.0 是纯 ArkTS 运行时，所以还有第四类：`.abc`。
+前三类是 C/C++ 世界的产物。应用侧的 ArkTS 再多一类：`.abc`。7.0 参考产品同时还编了 `arkcompiler` 的 `jsvm`，`.abc` 不是系统里唯一的字节码形态。
 
 `.abc` 是 ArkTS 源码经编译器处理后的**字节码文件**，由方舟运行时解释或 JIT 执行。它不是机器码，而是给运行时看的中间表示。
 
@@ -497,7 +521,7 @@ strip --strip-debug libxxx.so
 
 ### 6.1 为什么单独讲
 
-7.0 移除了 APK 兼容层，纯 ArkTS 运行。这意味着系统的应用侧产物形态和以前完全不同：不再是 `.apk`，而是 `.hap`；不再是 dex，而是 `.abc`。
+7.0 开源清单里没有 apk 仓库，应用包是 `.hap`，ArkTS 字节码是 `.abc`。这棵树上没有 dex。`wukong100` 的 `config.json` 仍包含 `jsvm`，应用主路径是 ArkTS，前端不止 ArkTS 一种。
 
 ### 6.2 `.abc` 是什么
 
@@ -703,7 +727,7 @@ ArkTS 源码（`.ets`）经编译器处理，产出一个 `.abc` 文件。它包
 
 **字节码版本和运行时版本对不上。** 编译 `.abc` 的工具链版本必须和运行时匹配，否则加载时校验失败。
 
-这是 7.0 纯 ArkTS 环境下一个比较新的坑：以前 APK 时代是 dex 版本问题，现在是 abc 版本问题，症状相似（"装上了但跑不起来"）。
+字节码版本和运行时版本对不上时，装上了也会跑不起来。编译 `.abc` 的工具链必须和当前方舟运行时匹配。
 
 ### 9.7 同一个库出现两份，互相覆盖
 

@@ -1,7 +1,7 @@
 # 13 电源与性能：谁在决定跑多快
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 13 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`
 > 这一篇讲"速度"：频率怎么被决定、为什么会降、卡顿到底卡在哪一环。
 
 ---
@@ -21,6 +21,36 @@
 这四句话，是这一篇的骨架。
 
 ---
+
+## 源码落点
+
+系统侧电源服务在 `base/powermgr/power_manager/services/native/src/power_mgr_service.cpp`。`OnStart` 先初始化，再监听显示、待机和输入，最后 `Publish` 到 samgr：
+
+```cpp
+void PowerMgrService::OnStart()
+{
+    if (ready_) {
+        return;
+    }
+    if (!Init()) {
+        POWER_HILOGE(COMP_SVC, "powermgr service init fail");
+        return;
+    }
+    AddSystemAbilityListener(SUSPEND_MANAGER_SYSTEM_ABILITY_ID);
+    AddSystemAbilityListener(DEVICE_STANDBY_SERVICE_SYSTEM_ABILITY_ID);
+    AddSystemAbilityListener(DISPLAY_MANAGER_SERVICE_ID);
+    AddSystemAbilityListener(DISPLAY_MANAGER_SERVICE_SA_ID);
+    AddSystemAbilityListener(COMMON_EVENT_SERVICE_ID);
+    SystemSuspendController::GetInstance().RegisterHdiStatusListener();
+    if (!Publish(DelayedSpSingleton<PowerMgrService>::GetInstance())) {
+        return;
+    }
+    ready_ = true;
+    system::SetParameter("bootevent.powermgr.ready", "true");
+}
+```
+
+上面省掉了日志和 `FUZZ_TEST` 开关。输入服务只在 `HAS_MULTIMODALINPUT_INPUT_PART` 打开时监听。`Init()` 里创建 `RunningLockMgr`，并调用 `PowerStateMachineInit()`。亮灭屏、休眠走状态机，不在 `OnStart` 里。CPU 调频在内核 cpufreq 和芯片策略里，这份服务决定的是锁屏、待机和唤醒源。
 
 ## 1 一次调频是怎么发生的
 
@@ -351,7 +381,7 @@ P7885 的 CPU 是"1 + 3 + 4"三丛集：
 
 ---
 
-## 8 `oriole` 上的性能特点
+## 8 `wukong100` 上的性能特点
 
 ### 8.1 6nm 与"能效区间"
 
@@ -679,7 +709,9 @@ P7885 的 CPU 是"1 + 3 + 4"三丛集：
 
 ---
 
-## 17 附录一：四个"只看代码就能做"的练习
+下面把前面的判断做成可以直接对照的材料。
+
+## 17 四个"只看代码就能做"的练习
 
 ### 练习一：数一遍主线程上的"同步阻塞"
 
@@ -721,7 +753,7 @@ P7885 的 CPU 是"1 + 3 + 4"三丛集：
 
 ---
 
-## 18 附录二：五个常见问题的直答
+## 18 五个常见问题的直答
 
 **问题一：为什么"加线程"没有变快？**
 因为瓶颈不在"算"，在"等"或"锁"。**先看 CPU 占用：占用低，加线程只是加排队。**
@@ -742,7 +774,7 @@ P7885 的 CPU 是"1 + 3 + 4"三丛集：
 
 ---
 
-## 19 附录三：一次"待机耗电"的复盘
+## 19 一次"待机耗电"的复盘
 
 ### 现象
 
@@ -821,7 +853,3 @@ P7885 的 CPU 是"1 + 3 + 4"三丛集：
 > 一切都好、但跑久了变差 → 温度或内存。
 
 这五句不是"结论"，是"分诊"。分对了，后面的排查才有意义；分错了，再多的工具也只是把错误的方向量得更精确。
-
-## 下一篇
-
-14 包管理：一个 HAP 从安装到运行

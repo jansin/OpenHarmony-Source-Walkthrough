@@ -1,7 +1,7 @@
 # 15 应用框架：Ability 与生命周期
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 15 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`
 > 这一篇讲"应用被装好之后，框架让它按什么顺序活着"：Ability、窗口、页面栈、生命周期。
 
 ---
@@ -21,6 +21,41 @@
 这四句话，决定你写的应用是"能跑"还是"跑得稳"。
 
 ---
+
+## 源码落点
+
+UIAbility 的前后台在 `foundation/ability/ability_runtime/frameworks/native/ability/native/ui_ability.cpp`。前台走 `DoOnForeground` 再分发；后台先让窗口 `GoBackground`，再把生命周期状态写成 `BACKGROUND_NEW`：
+
+```cpp
+void UIAbility::OnForeground(const AAFwk::Want &want)
+{
+    HITRACE_METER_NAME(HITRACE_TAG_ABILITY_MANAGER, __PRETTY_FUNCTION__);
+    DoOnForeground(want);
+    if (isSilentForeground_) {
+        return;
+    }
+    DispatchLifecycleOnForeground(want);
+}
+
+void UIAbility::OnBackground()
+{
+    if (abilityInfo_ == nullptr) {
+        return;
+    }
+    if (scene_ != nullptr) {
+        scene_->GoBackground(sceneFlag_);
+    }
+    if (abilityRecovery_ != nullptr && abilityContext_ != nullptr &&
+        abilityContext_->GetRestoreEnabled() && CheckRecoveryEnabled()) {
+        abilityRecovery_->ScheduleSaveAbilityState(AppExecFwk::StateReason::LIFECYCLE);
+    }
+    abilityLifecycleExecutor_->DispatchLifecycleState(
+        AppExecFwk::AbilityLifecycleExecutor::LifecycleState::BACKGROUND_NEW);
+    lifecycle_->DispatchLifecycle(AppExecFwk::LifeCycle::Event::ON_BACKGROUND);
+}
+```
+
+`ability_lifecycle_executor.cpp` 的 `DispatchLifecycleState` 只执行 `state_ = state`。ArkTS 侧的 `onBackground` 接在后面的 `lifecycle_->DispatchLifecycle(ON_BACKGROUND)`。`OnForeground` 分发之后还会上报 `ABILITY_ONFOREGROUND`。
 
 ## 1 Ability 的两种形态
 
@@ -312,7 +347,7 @@ A 启动 B，B 的生命周期"独立于 A"。**A 退到后台，B 不一定退�
 
 ---
 
-## 8 `oriole` 上的生命周期特点
+## 8 `wukong100` 上的生命周期特点
 
 ### 8.1 多屏与多窗口
 
@@ -535,7 +570,9 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 15 附录一：四个"只看代码就能做"的练习
+下面把前面的判断做成可以直接对照的材料。
+
+## 15 四个"只看代码就能做"的练习
 
 ### 练习一：给一个 Ability 画"生命周期图"
 
@@ -565,7 +602,7 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 16 附录二：五个常见问题的直答
+## 16 五个常见问题的直答
 
 **问题一：为什么"第一次打开很快，第二次反而慢"？**
 因为第一次"是冷启动"，第二次可能"要恢复状态、重建页面栈"。**判据：先确认"第二次到底是冷还是温"。**
@@ -586,7 +623,7 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 17 附录三：一张"阶段—状态"对照表
+## 17 一张"阶段—状态"对照表
 
 | 阶段 | 窗口 | 页面 | 输入 | 渲染 | 该做什么 |
 | --- | --- | --- | --- | --- | --- |
@@ -605,7 +642,7 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 18 附录四：一次"多窗口串状态"的复盘
+## 18 一次"多窗口串状态"的复盘
 
 ### 现象
 
@@ -659,7 +696,7 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 19 附录五：三条能立刻落地的建议
+## 19 三条能立刻落地的建议
 
 **建议一：把"生命周期回调"当成"契约"，写成注释。**
 
@@ -681,7 +718,7 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 20 附录六：三种"状态不同步"
+## 20 三种"状态不同步"
 
 生命周期问题，本质都是"状态与阶段不同步"。常见三种：
 
@@ -697,7 +734,7 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 22 附录七：四个阶段的"常见错误对照"
+## 22 四个阶段的"常见错误对照"
 
 | 阶段 | 常见错误 | 后果 | 正确做法 |
 | --- | --- | --- | --- |
@@ -714,7 +751,7 @@ ExtensionAbility（服务类）可以"长期运行"，但系统会"按资源情�
 
 ---
 
-## 23 附录八：一次"快速切前后台"的复现
+## 23 一次"快速切前后台"的复现
 
 ### 现象
 
@@ -754,7 +791,7 @@ onForeground 里发起了"异步加载"，如果"连续两次 onForeground"，�
 
 **这个测试不需要特殊工具，只需要"手快一点"。** 但它的发现率，往往高于"复杂的自动化"。
 
-## 24 附录九：一个"最小可用"的状态保存设计
+## 24 一个"最小可用"的状态保存设计
 
 如果要在应用里做"状态保存"，最小可用的设计是三层：
 
@@ -774,7 +811,7 @@ onForeground 里发起了"异步加载"，如果"连续两次 onForeground"，�
 
 **最后一条：恢复要"幂等且容错"。** 数据可能"只写了一半"，恢复时要"能识别并回退到上一份完整数据"。**这也是第 12 篇"临时文件 + 改名"在这里的复用：状态文件也应该"整文件替换"。**
 
-## 26 附录十：三句话记住生命周期
+## 26 三句话记住生命周期
 
 **第一句：先有壳，再有窗，再有页。** 创建时是"实例 → 窗口 → 页面"的顺序，销毁时反过来。**所以"页面里的东西"最晚出现、最早消失。**
 
@@ -796,7 +833,3 @@ onForeground 里发起了"异步加载"，如果"连续两次 onForeground"，�
 **判据：如果某个 ExtensionAbility 的代码里出现了"窗口对象"，那它大概写错了形态。** 需要窗口的，本来就应该是 UIAbility。
 
 **分形态理解生命周期，比"背一张通用表"更实用。**
-
-## 下一篇
-
-16｜ArkTS 运行时：字节码怎么跑起来

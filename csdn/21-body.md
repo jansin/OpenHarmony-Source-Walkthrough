@@ -1,7 +1,7 @@
 # 21｜统一渲染：7.0 把责任重新划了一遍
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：渲染专题第 5 篇。17 篇讲过"十段"，18 篇讲过"树与事务"，本篇专讲"责任归属变了什么"。
 > 说明：源码走读；形态对比用于建立判断，具体实现以当前源码为准。
 
@@ -18,6 +18,49 @@
 **第四句：旧习惯会失效，但不是立刻报错。** "应用侧自己管一层""双份状态""自绘 surface"这些做法，**在统一渲染下会变成"看起来能跑、实际在打架"**，这是最难查的一类问题。
 
 ---
+
+## 源码落点（OpenHarmony-7.0-Release）
+
+统一渲染这条分支的声明在 RSMainThread 的 private 段，旁边还有 ProcessCommandForDividedRender。
+
+路径：`foundation/graphic/graphic_2d/rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.h`
+
+```cpp
+    void ClassifyRSTransactionData(std::shared_ptr<RSTransactionData> rsTransactionData);
+    void ProcessRSTransactionData(std::unique_ptr<RSTransactionData>& rsTransactionData, pid_t pid);
+    void ProcessSyncRSTransactionData(std::unique_ptr<RSTransactionData>& rsTransactionData, pid_t pid);
+    void ProcessSyncTransactionCount(std::unique_ptr<RSTransactionData>& rsTransactionData);
+    void StartSyncTransactionFallbackTask(std::unique_ptr<RSTransactionData>& rsTransactionData);
+    void ProcessAllSyncTransactionData();
+    void ProcessCommandForDividedRender();
+    void ProcessCommandForUniRender();
+    void WaitUntilUnmarshallingTaskFinished();
+    void MergeToEffectiveTransactionDataMap(TransactionDataMap& cachedTransactionDataMap);
+
+    void ClearDisplayBuffer();
+    void PerfAfterAnim(bool needRequestNextVsync);
+    void PerfForBlurIfNeeded();
+    void RenderFrameStart(uint64_t timestamp);
+    void CheckAndUpdateTransactionIndex(
+        std::shared_ptr<TransactionDataMap>& transactionDataEffective, std::string& transactionFlags);
+
+    bool IsResidentProcess(pid_t pid) const;
+    uint32_t GetForceCommitReason() const;
+
+    void TraverseCanvasDrawingNodes();
+    bool CheckIfNeedSplitTransaction();
+
+    void SetFocusLeashWindowId();
+    void PrintCurrentStatus();
+    void UpdateGpuContextCacheSize();
+#ifdef RES_SCHED_ENABLE
+    void SubScribeSystemAbility();
+#endif
+#if defined(RS_ENABLE_CHIPSET_VSYNC)
+    void ConnectChipsetVsyncSer();
+```
+
+这是 OpenHarmony-7.0-Release 上该文件的原文。
 
 ## 2 定位与边界
 
@@ -189,7 +232,7 @@
 
 ---
 
-## 12 oriole 上的具体影响
+## 12 wukong100 上的具体影响
 
 **三路显示共用 RS。** 三块屏的绘制与合成都在同一个服务里，**任何一路的重活都会挤占其他路。**
 
@@ -685,7 +728,3 @@
 ## 读完之后，先做一件事
 
 合上这篇之前，请拿一个你正在维护的界面，回答三个问题：它的树有几层、它每帧提交几次、它的图层数离上限还有多少。三个数写下来，你就有了一条"基线"。后面所有优化，都要跟这条基线比，否则"感觉快了"和"确实快了"永远分不清。统一渲染最容易让人产生的错觉，就是"改完好像不卡了"——它有可能是真的，也有可能只是"这一帧恰好没撞上"。**留下数字，才不会靠感觉。**
-
-## 下一篇
-
-22｜图形内存：一块缓冲区，三种身份

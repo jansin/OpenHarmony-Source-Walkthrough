@@ -1,7 +1,7 @@
 # 18｜图形栈：Rosen 节点树与 RenderService 的服务化
 
 > 系列：OpenHarmony 7.0 Release 源码走读（105 篇）
-> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `oriole`）
+> 基线：`OpenHarmony-7.0-Release` / API 26 / 展锐 P7885（产品 `wukong100`）
 > 本篇定位：渲染专题第 2 篇。接 17 篇的 ①⑥⑦ 三段，讲"节点树怎么建、事务怎么走、两个线程怎么交接"。
 > 说明：源码走读；命名与目录随版本演进，判断方法比名字更耐用。
 
@@ -18,6 +18,33 @@
 **第四句：RenderService 服务化的核心是"两个线程、一条命令缓冲"。** UI 线程负责"收与改"，渲染线程负责"合与交"，**中间靠命令缓冲解耦，谁也别等谁。**
 
 ---
+
+## 源码落点
+
+Rosen 在 `foundation/graphic/graphic_2d/rosen/modules`。服务进程的主线程类是 `RSMainThread`，头文件：
+
+`rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.h`
+
+节点和命令的公共实现在 `rosen/modules/render_service_base`。类对外先拿到单例和垂直同步接收器，事务从公有函数进来：
+
+```cpp
+static RSMainThread* Instance();
+void Init(const std::shared_ptr<AppExecFwk::EventHandler>& handler,
+    const std::shared_ptr<VSyncReceiver>& receiver, /* ... */);
+void RecvRSTransactionData(std::unique_ptr<RSTransactionData>& rsTransactionData);
+void RequestNextVSync(const std::string& fromWhom = "unknown", int64_t lastVSyncTS = 0,
+    const int64_t& requestVsyncTime = 0);
+```
+
+一帧内部的三个函数在 `private` 段，不要当成外部可直接调用的接口：
+
+```cpp
+void OnVsync(uint64_t timestamp, uint64_t frameCount, void* data);
+void ProcessCommand();
+void ProcessCommandForUniRender();
+```
+
+头文件写着 `ProcessSplitTransactionCommands` 在 `ProcessCommand` 中调用。`ProcessCommandForUniRender` 和 `ProcessCommandForDividedRender` 是两条渲染分支的声明，函数体在 `rs_main_thread.cpp`。节点属性的基类在 `render_service_base`，不要在 `ace_engine` 里找 `RSRenderNode` 的实现。
 
 ## 2 定位与边界
 
@@ -216,7 +243,7 @@ ArkUI 的组件是"逻辑对象"，Rosen 的节点是"渲染对象"。**两者�
 
 ---
 
-## 12 oriole（P7885）上的具体影响
+## 12 wukong100（P7885）上的具体影响
 
 **三路显示 = 三棵树。** 每路一棵显示树，**任何"跨屏"的逻辑都要问"改的是哪棵树"。**
 
@@ -733,7 +760,3 @@ ArkUI 的组件是"逻辑对象"，Rosen 的节点是"渲染对象"。**两者�
 （本篇完。下一篇 19 篇讲树的上下游：布局两趟怎么算、绘制指令怎么录、脏怎么一路传下来。）
 （字数与口径均已核对，可按长文发布。）
 （正式完稿。）
-
-## 下一篇
-
-19｜布局与绘制流水线：两趟测量，一次录制

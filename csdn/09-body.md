@@ -1,7 +1,7 @@
 # 09 应用启动全链路：从点击图标到首帧上屏
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 09 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`
 > 这一篇把第 08 篇的"进程"接到"画面"上：进程起来了，怎么变成"你看见的那个界面"。
 
 ---
@@ -27,6 +27,47 @@
 图 1 把五段画成一条流水线，每段下面标了"这一段结束时可观测的产物"。**这张图最实用的地方不是分类，而是"出口"：** 只要在每个出口打一个点，就能算出五段各自的耗时，而不必猜"是不是整体慢"。
 
 ---
+
+## 源码落点
+
+这条链在 7.0 上拆成三个已经能打开的文件：
+
+| 阶段 | 路径 |
+| --- | --- |
+| 孵化应用进程 | `base/startup/appspawn/standard/appspawn_main.c` 的 `StartSpawnService` |
+| 框架决定启哪个 Ability | `foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp` |
+| 进程里把 Ability 拉到前台 | `foundation/ability/ability_runtime/frameworks/native/ability/native/ui_ability.cpp` |
+
+前台回调先打 trace，再走 `DoOnForeground`，最后分发生命周期。窗口在这之前已经挂在 `scene_` 上，后台时由 `scene_->GoBackground` 收起：
+
+```cpp
+// foundation/ability/ability_runtime/frameworks/native/ability/native/ui_ability.cpp
+void UIAbility::OnForeground(const AAFwk::Want &want)
+{
+    HITRACE_METER_NAME(HITRACE_TAG_ABILITY_MANAGER, __PRETTY_FUNCTION__);
+    DoOnForeground(want);
+    if (isSilentForeground_) {
+        return;
+    }
+    DispatchLifecycleOnForeground(want);
+}
+
+void UIAbility::OnBackground()
+{
+    HITRACE_METER_NAME(HITRACE_TAG_ABILITY_MANAGER, __PRETTY_FUNCTION__);
+    if (abilityInfo_ == nullptr) {
+        return;
+    }
+    if (scene_ != nullptr) {
+        scene_->GoBackground(sceneFlag_);
+    }
+    abilityLifecycleExecutor_->DispatchLifecycleState(
+        AppExecFwk::AbilityLifecycleExecutor::LifecycleState::BACKGROUND_NEW);
+    lifecycle_->DispatchLifecycle(AppExecFwk::LifeCycle::Event::ON_BACKGROUND);
+}
+```
+
+`OnForeground` 在分发之后还会上报 `ABILITY_ONFOREGROUND`。`OnBackground` 在状态写成 `BACKGROUND_NEW` 之后，再走 `lifecycle_->DispatchLifecycle(ON_BACKGROUND)`。`ability_lifecycle_executor.cpp` 里的 `DispatchLifecycleState` 只执行 `state_ = state`，不跑界面。界面在窗口 `scene_` 和后面的 ArkUI 管线里。`StartAbility` 的函数体在 `ability_manager_service.cpp`，这一篇先钉已经读到的进程侧和生命周期侧。
 
 ## 1 五个阶段：把一条长链路切成可观测的段
 
@@ -625,7 +666,7 @@ Surface 是"一块可以被合成器读取的缓冲区"。它有三个关键属�
 
 ---
 
-## 10 `oriole` 上的启动特点
+## 10 `wukong100` 上的启动特点
 
 ### 10.1 三簇 CPU：启动阶段容易"全压在一个核上"
 
@@ -637,7 +678,7 @@ P7885 有一个 2.7GHz 的 A76 大核，**如果启动的主线程能跑在这�
 
 ### 10.2 统一渲染：应用与渲染分进程
 
-oriole 走统一渲染路径，应用与渲染服务是两个进程。**这带来一个额外成本：首帧描述要跨进程送一次。**
+wukong100 走统一渲染路径，应用与渲染服务是两个进程。**这带来一个额外成本：首帧描述要跨进程送一次。**
 
 所以"首帧耗时"里包含一段 IPC。**这段是架构成本，不要试图"优化掉"。**
 
@@ -727,7 +768,3 @@ oriole 走统一渲染路径，应用与渲染服务是两个进程。**这带�
 - 共享内存与 IPC 的配合方式，为什么大块数据不能走请求-应答。
 
 这一篇是"系统级"的地基：**第 08 篇讲进程怎么起，第 09 篇讲界面怎么出，这一篇讲"它们之间怎么说话"。** 三篇连起来，就是"一个应用从被点击到被看见"的完整闭环。
-
-## 下一篇
-
-10 IPC 与 SAMgr：跨进程通信的地基

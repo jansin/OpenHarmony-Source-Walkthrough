@@ -1,6 +1,6 @@
 # 05｜代码修改的第一原则：改什么、改哪里、怎么验证
 
-> 系列第 05 篇。基线 OpenHarmony-7.0-Release，产品 `oriole`（展锐 P7885）。前四篇讲"它是什么样"，从这一篇开始讲"怎么动它"。
+> 系列第 05 篇。基线 OpenHarmony-7.0-Release，产品 `wukong100`（展锐 P7885）。前四篇讲"它是什么样"，从这一篇开始讲"怎么动它"。
 
 ## 0 先说结论
 
@@ -19,6 +19,60 @@
 
 ---
 
+## 源码落点（OpenHarmony-7.0-Release）
+
+改产品前先看它继承哪份公共配置，以及 device_build_path 指向哪块板。
+
+路径：`vendor/revoview/wukong100/config.json`
+
+```json
+{
+  "product_name": "wukong100",
+  "device_company": "revoview",
+  "device_build_path": "device/board/revoview/wukong100",
+  "target_cpu": "arm64",
+  "type": "standard",
+  "version": "3.0",
+  "board": "wukong100",
+  "api_version": 8,
+  "enable_ramdisk": true,
+  "enable_absystem": false,
+  "build_selinux": true,
+  "build_seccomp": false,
+  "device_stack_size": 8388608,
+  "inherit": [ "productdefine/common/inherit/rich.json", "productdefine/common/inherit/chipset_common.json" ],
+  "subsystems": [
+    {
+      "subsystem": "security",
+      "components": [
+        {
+          "component": "selinux_adapter",
+          "features": [
+            "selinux_adapter_enforce = true",
+            "selinux_adapter_extra_args = \"--product-args build_with_ohos=enable\"",
+            "selinux_adapter_build_path = base/security/selinux_adapter/sepolicy/ohos_product:device/soc/unisoc/p7885/sepolicy/base:device/soc/unisoc/p7885/sepolicy/ext_policy:device/soc/unisoc/p7885/sepolicy/ohos_policy"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "device_wukong100",
+      "components": [
+        {
+          "component": "device_wukong100",
+          "features": [
+            "device_wukong100_feature_preview_buffer_num = 8",
+            "device_wukong100_feature_photo_buffer_num = 3",
+            "device_wukong100_feature_return_timeout = 1500",
+            "device_wukong100_feature_buffer_partial_usage = true"
+          ]
+        }
+      ]
+    },
+```
+
+这里只保留产品头。后面的 subsystems 列表还在同一文件里。
+
 ## 1 一个真实需求，拆成五层
 
 ### 1.1 需求：把开机默认媒体音量从 60% 改成 40%
@@ -27,7 +81,7 @@
 
 ![图 1｜一个需求穿过的五层](../images/05-01-需求穿过五层.png)
 
-**第一层：产品配置层。** 音量的默认值可能作为产品参数存在 `vendor/hardmony/oriole/` 下的配置里，或者存在某个音频相关的 `config.json`。这一层的特点是"改配置文件，不编译代码"，改完打包就生效。
+**第一层：产品配置层。** 音量的默认值可能作为产品参数存在 `vendor/revoview/wukong100/` 下的配置里，或者存在某个音频相关的 `config.json`。这一层的特点是"改配置文件，不编译代码"，改完打包就生效。
 
 **第二层：系统资源层。** 有些默认值存在系统资源里（比如某个 `defaults` 配置、某个数据库初始值）。这一层要改的是随镜像装进去的文件，也不涉及代码。
 
@@ -207,7 +261,7 @@
 
 ### 4.2 一个判断技巧：看文件在不在镜像里
 
-改完配置，去 `out/oriole/packages/phone/` 下找这个文件。如果在，打开它看内容是不是你改后的版本。
+改完配置，去 `out/wukong100/packages/phone/` 下找这个文件。如果在，打开它看内容是不是你改后的版本。
 
 - 在，内容对：改对了，这一层生效；
 - 在，内容是旧的：改的是"源"，但生效的是"另一份源"；
@@ -338,7 +392,7 @@
 方法：编完之后，看产物的符号表。
 
 ```
-nm -D out/oriole/libs/.../libfoo.so | grep 你改的函数名
+nm -D out/wukong100/libs/.../libfoo.so | grep 你改的函数名
 ```
 
 - 能看到这个符号：说明这个文件确实被编进了这个库；
@@ -554,7 +608,7 @@ nm -D out/oriole/libs/.../libfoo.so | grep 你改的函数名
 
 ---
 
-## 11 `oriole` 上的改动，四个额外注意点
+## 11 `wukong100` 上的改动，四个额外注意点
 
 ### 11.1 分区归属要想清楚
 
@@ -570,7 +624,7 @@ P7885 支持统一渲染。同一个界面效果，可能走传统分离渲染�
 
 ### 11.3 5G 与蜂窝相关的改动，注意能力差异
 
-`oriole` 支持 5G NSA/SA，但不同运营商、不同网络条件下的行为可能不同。改蜂窝相关逻辑时，"在我这个环境测通了"不代表"在别的网络下也对"。
+`wukong100` 支持 5G NSA/SA，但不同运营商、不同网络条件下的行为可能不同。改蜂窝相关逻辑时，"在我这个环境测通了"不代表"在别的网络下也对"。
 
 这类改动的验证原则是：**列出"网络状态的所有组合"，逐个推理行为**，而不是靠实测覆盖（实测很难覆盖全）。
 
@@ -622,7 +676,7 @@ P7885 支持统一渲染。同一个界面效果，可能走传统分离渲染�
 
 会讲清楚：
 
-- 一条日志从 `HILOGI()` 到落盘，中间经过几层、几个进程；
+- 一条日志从 `HILOG_INFO()` 到落盘，中间经过几层、几个进程；
 - 日志级别、域（domain）、tag 的设计意图，以及为什么"域"比"tag"重要；
 - 日志缓冲区满的时候会发生什么（丢日志还是阻塞），这对排查偶发问题至关重要；
 - 怎么用日志定位一个跨进程问题：从"现象"反推"该开哪个域的日志"；
@@ -630,6 +684,3 @@ P7885 支持统一渲染。同一个界面效果，可能走传统分离渲染�
 
 这一篇是"验证手段"的第一篇。第 05 篇讲了"怎么改"，从 06 开始讲"怎么看见它改对了"——日志是最基础的那只眼睛。
 
-## 下一篇
-
-06｜日志系统：一条日志从代码走到你眼前

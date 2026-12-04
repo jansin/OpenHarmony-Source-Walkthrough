@@ -1,7 +1,7 @@
 # 01｜开篇：OpenHarmony 7.0 是什么，以及怎么读它的源码
 
 > 系列：《OpenHarmony 7.0 源码走读》第 01 篇
-> 基线：OpenHarmony-7.0-Release（API 26）｜设备：锐伟 WUKONG100 开发板（RW-WUKONG100，展锐 P7885）｜板卡 `device/board/revoview/wukong100`
+> 基线：OpenHarmony-7.0-Release｜设备：展锐 P7885（board `revoview/wukong100`）｜`config.json` 的 `api_version` 是 8，和文首旧稿里的“API 26”不是同一个字段
 > 定位：全系列的地基篇。读完你应该能回答三个问题——这套系统由什么拼成、代码放在哪、下一步该去读哪个文件。
 
 ---
@@ -22,35 +22,117 @@ OpenHarmony 不是"又一个 Linux 发行版"，也不是"鸿蒙手机系统"的
 
 ---
 
+## 源码落点（OpenHarmony-7.0-Release）
+
+产品名、类型和 api_version 写在这份配置里。api_version 的值是 8。
+
+路径：`vendor/revoview/wukong100/config.json`
+
+```json
+{
+  "product_name": "wukong100",
+  "device_company": "revoview",
+  "device_build_path": "device/board/revoview/wukong100",
+  "target_cpu": "arm64",
+  "type": "standard",
+  "version": "3.0",
+  "board": "wukong100",
+  "api_version": 8,
+  "enable_ramdisk": true,
+  "enable_absystem": false,
+  "build_selinux": true,
+  "build_seccomp": false,
+  "device_stack_size": 8388608,
+  "inherit": [ "productdefine/common/inherit/rich.json", "productdefine/common/inherit/chipset_common.json" ],
+  "subsystems": [
+    {
+      "subsystem": "security",
+      "components": [
+        {
+          "component": "selinux_adapter",
+          "features": [
+            "selinux_adapter_enforce = true",
+            "selinux_adapter_extra_args = \"--product-args build_with_ohos=enable\"",
+            "selinux_adapter_build_path = base/security/selinux_adapter/sepolicy/ohos_product:device/soc/unisoc/p7885/sepolicy/base:device/soc/unisoc/p7885/sepolicy/ext_policy:device/soc/unisoc/p7885/sepolicy/ohos_policy"
+          ]
+        }
+      ]
+    },
+    {
+      "subsystem": "device_wukong100",
+      "components": [
+        {
+          "component": "device_wukong100",
+          "features": [
+            "device_wukong100_feature_preview_buffer_num = 8",
+            "device_wukong100_feature_photo_buffer_num = 3",
+            "device_wukong100_feature_return_timeout = 1500",
+            "device_wukong100_feature_buffer_partial_usage = true"
+          ]
+        }
+      ]
+    },
+```
+
+这里只保留产品头。后面的 subsystems 列表还在同一文件里。
+
 ## 1 为什么这个系列锁 7.0 Release 和 7885
 
 ### 1.1 7.0 是当前唯一值得写"全链路"的版本
 
-OpenHarmony 的版本节奏大致是：每年一个大版本 + 若干 LTS。7.0 Release 在 2026 年 8 月上线 GitCode，API 等级到 26，是当前功能最完整、且**第一次把"统一渲染 + 纯 ArkTS + 无 APK 兼容层"三件事同时落地**的版本。
+读这套源码，对齐的是 Git 分支 `OpenHarmony-7.0-Release`，不是某一句“API 26”。文首的 API 26 只是系列对公开接口等级的标记。产品配置里的 `api_version` 是另一个字段，`vendor/revoview/wukong100/config.json` 里它的值是 8：
 
-这三件事不是功能增量，是结构变化：
+```json
+"product_name": "wukong100",
+"device_company": "revoview",
+"device_build_path": "device/board/revoview/wukong100",
+"target_cpu": "arm64",
+"type": "standard",
+"api_version": 8,
+```
 
-| 变化 | 影响面 | 为什么必须写进源码系列 |
+用 26 去搜这份配置，什么也搜不到。路径、符号以这个分支上的文件为准。
+
+7.0 清单能直接核对的结构事实有三条，后面第 7 节按源码写：
+
+| 事实 | 依据 | 写作时怎么用 |
 | --- | --- | --- |
-| 移除 Android APK 兼容层 | 应用模型、包管理、运行时 | 以前讲"OpenHarmony 怎么兼容安卓应用"的章节全部失效，代码里那条兼容路径已经删了 |
-| 纯 ArkTS 运行 | Ability 框架、ArkCompiler、NAPI | 应用侧调用链变短了，源码走读的起点也随之改变 |
-| 统一渲染 | graphic、arkui、window、DFX | 应用侧不再自己光栅化，整条渲染链路的责任划分被重写 |
-| 新增 P7885 板级支持 | device/board、device/soc、驱动 | 本系列以官方参考板 WUKONG100（展锐 P7885）为主写板；P7885 支持首次出现在 6.1 LTS，7.0 清单里同时还有 dayu200、hispark、qemu 等参考设备 |
-| API 26 + 模块化对象等新能力 | ability、bundlemanager | 新接口意味着新代码，旧文章覆盖不到 |
+| 开源清单里没有名为 apk、android、aosp 的仓库 | `manifest` 的 `ohos/ohos.xml`，这三类名字命中为 0 | 应用包按 HAP 讲。不要写成“7.0 把兼容层删了”，当前清单证明不了删除发生在这一版 |
+| 应用主路径是 ArkTS，同时还有 JS 虚拟机和仓颉 | `config.json` 的 `arkcompiler` / `jsvm`；清单里的 `arkcompiler/cangjie_ark_interop`、`interface/sdk_cangjie` | 不要写成“方舟是唯一前端” |
+| 标准系统图形在 `foundation/graphic/`，UI 在 `foundation/arkui/` | `graphic_graphic_2d` 等 project 的 `path` | 不要再用 surface、ui、utils 三个旧部件来概括图形子系统 |
+| 7885 板级在 7.0 芯片清单里 | `chipsets/wukong100/wukong100.xml` | 主写板用 `wukong100`，同清单还有 dayu200、hispark、qemu |
 
-P7885 的板级代码在 6.1 LTS 里已经能读到；本系列仍锁 OpenHarmony-7.0-Release，是为了让路径、接口和 API 26 对齐。如果用 master 写，三个月后字段改名、目录调整，文章容易失效。**锁 7.0 Release，并以官方产品 `wukong100` 为主写板，是让「文章里的路径」和「读者按官方清单拉下来的路径」能对上的办法。**
+同一份 `config.json` 把 `jsvm` 编进了参考产品：
+
+```json
+{
+  "subsystem": "arkcompiler",
+  "components": [
+    { "component": "jsvm", "features": [] }
+  ]
+}
+```
 
 ### 1.2 本系列为什么选 7885（官方产品 wukong100）
 
-展锐 P7885 的规格决定了它能承载"全链路"写作：
+源码里能核对的板级事实在这两份文件，不在芯片宣传页：
 
-- 6nm EUV，1×A76@2.7GHz + 3×A76@2.3GHz + 4×A55@2.1GHz 三丛集
-- Mali-G57 四核 GPU，支持统一渲染形态下的 GPU 合成
-- 8TOPS NPU，说明 AI 子系统在这块板上有真实落点
-- 5G NSA/SA，蜂窝协议栈、RIL、通话数据都能实测
-- 三路显示输出，多屏场景可写
-- PCIe 3.0 / USB 3.1，总线与枚举可写
-- 板载五类传感器 + GNSS + 星闪 SLE
+`device/board/revoview/wukong100/config.gni`：
+
+```gn
+board_arch = "armv8-a"
+board_cpu = "cortex-a76"
+board_toolchain_type = "clang"
+```
+
+`device/board/revoview/wukong100/device.gni`：
+
+```gn
+soc_company = "unisoc"
+soc_name = "p7885"
+```
+
+6nm、2.7GHz、8 TOPS、三路显示是芯片规格书上的数字，这两份 gni 里没有。写源码结论时不要把规格书数字当成从代码里读出来的。
 
 **你想写的每一个子系统，这块板都有对应的硬件落点。** 这是写"整个系统"最稀缺的条件——很多 OpenHarmony 开发板只有显示和触摸，写不了蜂窝、写不了星闪、写不了多屏。
 
@@ -74,7 +156,7 @@ P7885 的板级代码在 6.1 LTS 里已经能读到；本系列仍锁 OpenHarmon
 
 官方文档给的分层是：内核层、系统服务层、框架层、应用层。这个分法看起来平淡，但它是排查问题的第一把尺子。
 
-![图 1｜四层架构与各层职责](配图/01-01-四层架构.png)
+![图 1｜四层架构与各层职责](../images/01-01-四层架构.png)
 
 > 图 1：四层架构。左边是层名与职责，右边是每层的典型部件。注意"框架层"同时向上（给应用提供 API）和向下（调用系统服务）双向连接。
 
@@ -138,7 +220,7 @@ HDF（Hardware Driver Foundation）不是一个"驱动集合"，而是一个驱�
 - **HSP**：动态共享包，多个 HAP 共享代码和资源
 - **HAR**：静态共享包，编译期就被打进 HAP
 
-7.0 移除 APK 兼容层之后，应用层的边界变得干净了：**只有 HAP 体系，没有第二条路。** 这对写源码系列是好事——不用再花篇幅解释一条已经不存在的兼容路径。
+7.0 开源清单里的应用包是 HAP、HSP、HAR。`ohos.xml` 中没有 apk、android、aosp 仓库，所以这套树按 HAP 讲。这不能写成“7.0 删掉了 APK 兼容层”，因为当前清单只能证明现在没有这条仓，不能证明它是在 7.0 被删的。
 
 ### 2.5 三处关键接缝
 
@@ -158,7 +240,7 @@ HDF（Hardware Driver Foundation）不是一个"驱动集合"，而是一个驱�
 
 **第 1 跳：应用层的组件。** 用户在设置里拖动 `Slider`，`onChange` 回调触发，设置应用的 ArkTS 代码拿到 0–1 的比例值，调用系统提供的亮度接口。这一跳完全在应用进程里，属于应用自己的代码。
 
-**第 2 跳：NAPI 桥接。** ArkTS 调的是 `@ohos.*` 的声明，真正执行的是一个 C++ 函数。NAPI 层负责把 JS 的值转成 C++ 类型、把 C++ 的返回值或异常转回 JS。这是纯 ArkTS 时代唯一的一条跨界通道，也是崩溃高发区——参数类型对不上、对象被提前回收，都会在这里炸。
+**第 2 跳：NAPI 桥接。** ArkTS 调的是 `@ohos.*` 的声明，真正执行的是一个 C++ 函数。NAPI 层负责把 ArkTS 的值转成 C++ 类型、把 C++ 的返回值或异常转回去。这是 ArkTS 进系统服务的主通道，参数类型对不上、对象被提前回收，都会在这里炸。仓颉还有自己的 interop 仓，不要把 NAPI 说成全系统唯一的跨语言口。
 
 **第 3 跳：跨进程到 SA。** NAPI 函数内部不直接干活，它持有一个 proxy，通过 IPC 调到服务侧的 stub。寻址靠 samgr：先 `GetSystemAbility(SA_ID)` 拿到 proxy，再调方法。中间的数据走 `Parcel` 序列化。
 
@@ -249,7 +331,7 @@ HDF（Hardware Driver Foundation）不是一个"驱动集合"，而是一个驱�
 
 ## 4 子系统 → 部件 → 模块：全系列的坐标系
 
-![图 3｜子系统、部件、模块三级收窄](配图/01-03-三级模型.png)
+![图 3｜子系统、部件、模块三级收窄](../images/01-03-三级模型.png)
 
 > 图 3：三级逐层收窄。子系统的边界在配置里（`subsystems` 分组），部件的边界在 `bundle.json` 里，模块的边界在 `BUILD.gn` 的 target 里。找代码就是在这三级里往下走。
 
@@ -449,7 +531,7 @@ HDF（Hardware Driver Foundation）不是一个"驱动集合"，而是一个驱�
 
 这一节是全书的目录。开机链路上每一跳，后面都有对应的篇章。
 
-![图 2｜从按下电源到桌面显示](配图/01-02-开机链路.png)
+![图 2｜从按下电源到桌面显示](../images/01-02-开机链路.png)
 
 > 图 2：开机链路。左侧是阶段，右侧是该阶段主导的部件与对应篇目。注意 init 是分界线：init 之前是引导与内核，init 之后是用户态服务的世界。
 
@@ -519,29 +601,24 @@ launcher 完成布局、绘制、提交事务，RS 合成，送显，屏幕亮�
 
 ---
 
-## 7 7.0 的三个结构性变化，对源码意味着什么
+## 7 7.0 清单上能核对的结构，对源码意味着什么
 
-### 7.1 移除 APK 兼容层
+### 7.1 开源树里的应用包是 HAP
 
-以前 OpenHarmony 的标准系统里存在一条兼容路径，用来跑安卓应用。7.0 把它删了。
+`manifest` 仓 `ohos/ohos.xml` 里，`apk`、`android`、`aosp` 的命中是 0。应用包按 HAP、HSP、HAR 读。旧文章里“怎么装安卓应用、兼容层怎么实现”在这棵树上没有对应仓库。
 
-源码上的三个结果：
+这只说明 7.0 Release 这份清单里没有那条仓。要说“是 7.0 删掉的”，需要 6.1 到 7.0 的删除记录，本篇不写这个结论。
 
-- `ability` 与包管理里跟 APK 解析、安装、运行相关的代码路径不再存在
-- 应用只有 HAP 一种形态，包管理的入口收敛
-- 应用沙箱、权限模型的假设变简单了——不再需要考虑"外来应用的权限映射"
+### 7.2 ArkTS 是主路径，不是唯一前端
 
-写文章时，凡是涉及"怎么装安卓应用""兼容层怎么实现"的旧结论，全部作废。这也是为什么本系列不从 4.x / 5.x 的文章里继承任何结论。
+标准系统上，应用逻辑的主运行时是 `arkcompiler` 的 `ets_runtime`，字节码、解释器、GC 这条链要读透（第 16 篇）。ArkTS 调用系统能力的主通道是 NAPI（第 37 篇）。UI 主入口在 `foundation/arkui/ace_engine`（第 26 篇）。
 
-### 7.2 纯 ArkTS 运行
+同一版源码里还有另外两条，不能写成“唯一”：
 
-应用侧只有 ArkTS 这一条路。影响：
+- `vendor/revoview/wukong100/config.json` 的 `arkcompiler` 子系统列了部件 `jsvm`
+- `ohos.xml` 里有仓颉组，例如 `arkcompiler/cangjie_ark_interop`、`interface/sdk_cangjie`、`docs_cangjie`
 
-- `arkcompiler` 的 `ets_runtime` 成为应用逻辑的唯一运行时，字节码、解释器、GC 这条链必须读透（第 16 篇）
-- 跨语言只剩 NAPI 一条通道，边界清晰（第 37 篇）
-- 老的 JS 应用框架在标准系统上退场，`ace_engine` 的声明式前端成为唯一 UI 入口（第 26 篇）
-
-对读者的实际好处：**不用再区分"这个应用是 FA 模型还是 Stage 模型、是 JS 还是 ArkTS"**，7.0 标准系统上就是一套。
+FA 模型和 Stage 模型仍然要按具体应用的配置看，不要用“7.0 只有一套”把模型差异盖掉。
 
 ### 7.3 统一渲染
 
@@ -557,7 +634,7 @@ launcher 完成布局、绘制、提交事务，RS 合成，送显，屏幕亮�
 
 ### 7.4 版本影响
 
-7.0 把系统"收窄"了：应用形态收窄成 HAP，语言收窄成 ArkTS，渲染路径收窄成统一渲染。**收窄对读源码是好事——岔路少了，主路更清楚。**
+7.0 这份开源树的应用包是 HAP，应用主语言是 ArkTS，图形主路径在 `foundation/graphic/graphic_2d` 与 `foundation/arkui/ace_engine`。JS 虚拟机和仓颉还在清单里，读的时候主路和支路要分开，不要先把支路说成不存在。
 
 ### 7.5 7.0 新增能力落在哪些仓库
 

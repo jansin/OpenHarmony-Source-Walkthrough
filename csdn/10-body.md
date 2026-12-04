@@ -1,7 +1,7 @@
 # 10 IPC 与 SAMgr：跨进程通信的地基
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 10 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`
 > 这一篇讲"进程之间怎么说话"。第 08 篇讲进程怎么起，第 09 篇讲界面怎么出，这一篇补上它们之间的"语言"。
 
 ---
@@ -23,6 +23,72 @@
 **再说一句"为什么这一篇重要"：** 系统里几乎所有"慢、卡、超时、偶发失败"，最后都能追到某一次跨进程交互上。看懂这条链路，相当于拿到一把系统级排障的通用钥匙。
 
 ---
+
+## 源码落点
+
+桩端按事务码分发在 `foundation/communication/ipc/ipc/native/src/core/framework/source/ipc_object_stub.cpp`。内置事务自己处理，业务调用落到 `SendRequestInner`：
+
+```cpp
+int IPCObjectStub::SendRequest(uint32_t code, MessageParcel &data, MessageParcel &reply, MessageOption &option)
+{
+    switch (code) {
+        case PING_TRANSACTION:
+            return DBinderPingTransaction(code, data, reply, option);
+        case INTERFACE_TRANSACTION:
+            return DBinderSearchDescriptor(code, data, reply, option);
+        case SYNCHRONIZE_REFERENCE:
+            return DBinderSearchRefCount(code, data, reply, option);
+        case DUMP_TRANSACTION:
+            return DBinderDumpTransaction(code, data, reply, option);
+        case GET_PROTO_INFO:
+            return ProcessProto(code, data, reply, option);
+#ifndef CONFIG_IPC_SINGLE
+        case INVOKE_LISTEN_THREAD:
+            return DBinderInvokeListenThread(code, data, reply, option);
+        case DBINDER_INCREFS_TRANSACTION:
+            return DBinderIncRefsTransaction(code, data, reply, option);
+        case DBINDER_DECREFS_TRANSACTION:
+            return DBinderDecRefsTransaction(code, data, reply, option);
+#endif
+        default:
+            return SendRequestInner(code, data, reply, option);
+    }
+}
+```
+
+`CONFIG_IPC_SINGLE` 没打开时，switch 里还有会话名、引用计数和 comm auth 等事务。业务码进 `default`。
+
+服务登记表在 `foundation/systemabilitymgr/samgr/services/samgr/native/source/system_ability_manager.cpp`。samgr 把自己放进 `abilityMap_`，键是 0。按 ID 查本地服务时，子类把查询转给基类；跨设备查询先看这个 SA 是不是分布式的：
+
+```cpp
+void SystemAbilityManager::AddSamgrToAbilityMap()
+{
+    unique_lock<samgr::shared_mutex> writeLock(abilityMapLock_);
+    int32_t systemAbilityId = 0;
+    SAInfo saInfo;
+    saInfo.remoteObj = this;
+    saInfo.isDistributed = false;
+    abilityMap_[systemAbilityId] = std::move(saInfo);
+}
+
+sptr<IRemoteObject> SystemAbilityManager::GetSystemAbilityFromRemote(int32_t systemAbilityId)
+{
+    if (!BaseSystemAbilityManager::CheckInputSysAbilityId(systemAbilityId)) {
+        return nullptr;
+    }
+    shared_lock<samgr::shared_mutex> readLock(abilityMapLock_);
+    auto iter = abilityMap_.find(systemAbilityId);
+    if (iter == abilityMap_.end()) {
+        return nullptr;
+    }
+    if (!(iter->second.isDistributed)) {
+        return nullptr;
+    }
+    return iter->second.remoteObj;
+}
+```
+
+这个查询只返回分布式 SA。本机按 ID 查找走 `CheckSystemAbility(int32_t)`，它在这个文件里转给 `BaseSystemAbilityManager::CheckSystemAbility`。读“找到服务返回代理”时，继续打开基类里同名函数。
 
 ## 1 为什么需要 IPC：隔离的代价
 
@@ -573,7 +639,7 @@ IPC 死锁有两个经典形态：
 
 ---
 
-## 9 `oriole` 上的 IPC 特点
+## 9 `wukong100` 上的 IPC 特点
 
 ### 9.1 大核数量有限，IPC 唤醒有延迟
 
@@ -601,7 +667,7 @@ P7885 是"1 大 + 3 中 + 4 小"的三簇结构。当对端线程被唤醒时，
 
 ### 9.5 多进程协作的边界
 
-`oriole` 这类整机产品上，往往有多个"自家应用"协作（比如设置、桌面、系统 UI）。
+`wukong100` 这类整机产品上，往往有多个"自家应用"协作（比如设置、桌面、系统 UI）。
 
 **协作的边界建议按"数据所有权"划：**
 
@@ -739,7 +805,3 @@ P7885 是"1 大 + 3 中 + 4 小"的三簇结构。当对端线程被唤醒时，
 - 低内存时系统会做什么，应用该怎么配合。
 
 这一篇和第 07 篇（崩溃）、第 08 篇（进程）连起来，就是"一个进程从生到死"的完整视角：**怎么起来、怎么说话、怎么占内存、怎么死。**
-
-## 下一篇
-
-11 内存：从申请到回收的一条链

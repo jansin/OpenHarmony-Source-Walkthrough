@@ -1,7 +1,7 @@
 # 11 内存：从申请到回收的一条链
 
 > 系列：OpenHarmony 7.0 Release 源码走读 · 第 11 篇
-> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `oriole`
+> 基线与设备：OpenHarmony-7.0-Release（API 26）／展锐 P7885／产品 `wukong100`
 > 这一篇讲"内存"：一次申请去了哪、账为什么对不上、回收到底做了什么。
 
 ---
@@ -21,6 +21,34 @@
 这四句话，贯穿整篇。
 
 ---
+
+## 源码落点
+
+进程级回收策略不在 libc，在 `foundation/resourceschedule/memmgr`。服务起来后把自己发布成 SA，再监听公共事件、后台任务、账号、应用管理和 Ability 管理：
+
+```cpp
+// foundation/resourceschedule/memmgr/services/memmgrservice/src/mem_mgr_service.cpp
+void MemMgrService::OnStart()
+{
+    if (!Init()) {
+        HILOGE("init failed");
+        return;
+    }
+    if (!Publish(this)) {
+        HILOGE("publish SA failed");
+        return;
+    }
+    AddSystemAbilityListener(COMMON_EVENT_SERVICE_ID);
+    AddSystemAbilityListener(COMMON_EVENT_SERVICE_ABILITY_ID);
+    AddSystemAbilityListener(BACKGROUND_TASK_MANAGER_SERVICE_ID);
+    AddSystemAbilityListener(SUBSYS_ACCOUNT_SYS_ABILITY_ID_BEGIN);
+    AddSystemAbilityListener(SUBSYS_APPLICATIONS_SYS_ABILITY_ID_BEGIN);
+    AddSystemAbilityListener(APP_MGR_SERVICE_ID);
+    AddSystemAbilityListener(ABILITY_MGR_SERVICE_ID);
+}
+```
+
+同一个目录下，`reclaim_priority_manager` 管优先级，`reclaim_strategy_manager` 管回收动作，`kill_strategy_manager` 管杀进程。读“为什么 RSS 不降”先看分配器；读“谁在低内存时被杀”从这三个目录往下走。
 
 ## 1 一次内存申请，走了哪几层
 
@@ -458,7 +486,7 @@ VSS 几个 GB 是正常的，因为"申请了没写"和"共享库"都会被算�
 
 ---
 
-## 9 `oriole` 上的内存特点
+## 9 `wukong100` 上的内存特点
 
 ### 9.1 LPDDR4x：带宽也要算账
 
@@ -576,7 +604,9 @@ VSS 几个 GB 是正常的，因为"申请了没写"和"共享库"都会被算�
 
 ---
 
-## 附录一：四个"只看文件就能做"的观察练习
+下面把前面的判断做成可以直接对照的材料。
+
+## 四个"只看文件就能做"的观察练习
 
 这一节给四个练习。它们不需要编译、不需要接设备，只需要看源码与系统文件。做完这四个，对内存的理解会从"概念"变成"手感"。
 
@@ -636,7 +666,7 @@ free(buf);
 
 ---
 
-## 附录二：把"内存"这件事压缩成一张表
+## 把"内存"这件事压缩成一张表
 
 | 现象 | 最可能的解释 | 第一步看什么 |
 | --- | --- | --- |
@@ -653,7 +683,7 @@ free(buf);
 
 ---
 
-## 附录三：三个容易混的概念
+## 三个容易混的概念
 
 **概念一："内存占用"与"内存压力"不是一回事。**
 占用是"用了多少"，压力是"还剩多少、回收得动吗"。**一个占用很高的系统可能没有压力（因为大部分是可回收缓存）；一个占用不高的系统可能有压力（因为都是不可回收的匿名页）。**
@@ -668,7 +698,7 @@ free(buf);
 
 ---
 
-## 附录四：一次"账对不上"的完整复盘
+## 一次"账对不上"的完整复盘
 
 这一节把前面所有的方法串成一个完整案例。案例不点名某个具体应用，因为形态是通用的：**某应用被反馈"用久了变卡，内存越用越多"。**
 
@@ -754,7 +784,7 @@ free(buf);
 3. **表现是"卡"而不是"崩"。** 崩溃有栈、有日志；卡只有"感觉"。
 
 **所以"内存问题"的排查，本质上不是"技术难度"，而是"有没有正确的方法顺序"。** 顺序对了，三处都能找出来；顺序错了，会在"图片缓存"上纠缠半天（因为它确实是"设计如此"）。
-## 附录五：这一篇的"最小知识集"
+## 这一篇的"最小知识集"
 
 如果只记五条，记这五条：
 
@@ -770,7 +800,7 @@ free(buf);
 
 ---
 
-## 附录六：三张"贴墙上"的自查清单
+## 三张"贴墙上"的自查清单
 
 ### 清单 A：加一个长期持有的数据结构之前
 
@@ -801,7 +831,3 @@ free(buf);
 - [ ] 有没有新增大块映射？
 
 **五问走完，基本能定位到"层级"，剩下的才是"具体代码"。**
-
-## 下一篇
-
-12 存储与文件系统：数据落在哪里
